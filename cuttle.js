@@ -893,10 +893,8 @@ define([
             onGameUserPreferenceChanged: function (pref_id, pref_value) {
                 switch (pref_id) {
                     case 100: // theme change
-                        with (document.documentElement) {
-                            classList.toggle('theme_cuttlefish', pref_value == 1);
-                            classList.toggle('theme_bga', pref_value == 2);
-                        }
+                        document.documentElement.classList.toggle('theme_cuttlefish', pref_value == 1);
+                        document.documentElement.classList.toggle('theme_bga', pref_value == 2);
                         break;
                 }
             },

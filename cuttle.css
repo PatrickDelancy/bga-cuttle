@@ -53,13 +53,14 @@ body>.card {
     user-select: none;
 }
 
-.card-stock .card.bga-cards_selectable-card:not(.bga-cards_unselectable-card) {
-    cursor: pointer;
+.bga-cards_card-side.bga-cards_selectable-card {
+    outline: var(--bga-cards_selectable-card_outline-size, 0px) dashed var(--bga-cards_selectable-card_outline-color, orange);
+    outline-offset: calc(-1 * var(--bga-cards_selectable-card_outline-size, 0px));
 }
 
-.card-stock .card.bga-cards_unselectable-card {
-    cursor: not-allowed;
-    filter: contrast(0.6);
+.bga-cards_card-side.bga-cards_selected-card {
+    outline: var(--bga-cards_selected-card_outline-size, 0px) solid var(--bga-cards_selected-card_outline-color, blueviolet);
+    outline-offset: calc(-1 * var(--bga-cards_selected-card_outline-size, 0px));
 }
 
 .card-stock.line-stock {
@@ -454,8 +455,7 @@ body>.card {
 }
 
 .playertableheader.selectable {
-    cursor: pointer;
-    animation: pulsate-selectable 1s ease-out infinite
+    cursor: pointer
 }
 
 .playertable .playerstatus-icons {
@@ -612,50 +612,16 @@ html.theme_cuttlefish .playerfield {
     background-color: #34a2ab;
 }
 
-.hand-stock>.mygame-card.bga-cards_selected-card,
 .hand-stock>.mygame-card:has(>.card-commands) {
     animation: inherit !important;
     transform: translateY(-40%) !important;
     z-index: 100
 }
 
-.line-stock>.mygame-card.bga-cards_selected-card,
 .line-stock>.mygame-card:has(>.card-commands) {
     animation: inherit !important;
     transform: translateY(-10%) !important;
     z-index: 100
-}
-
-.hand-stock>.mygame-card.bga-cards_selectable-card,
-.line-stock>.mygame-card.bga-cards_selectable-card {
-    animation: pulsate-selectable 1s ease-out infinite
-}
-
-.hand-stock[data-selectreason="discard"]>.mygame-card.bga-cards_selectable-card,
-.line-stock[data-selectreason="discard"]>.mygame-card.bga-cards_selectable-card {
-    animation: pulsate-selectable-red 1s ease-out infinite
-}
-
-@keyframes pulsate-selectable {
-    50% {
-        box-shadow: 0 0 10px 5px #5f9aff
-    }
-
-    0%,
-    100% {
-        box-shadow: 0 0 3px 3px #5f9aff
-    }
-}
-
-@keyframes pulsate-selectable-red {
-    50% {
-        box-shadow: 0 0 10px 5px #ff5f5f
-    }
-
-    0%,
-    100% {
-        box-shadow: 0 0 3px 3px #ff5f5f
-    }
 }
 
 .card-commands {

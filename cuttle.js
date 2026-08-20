@@ -346,8 +346,11 @@ define([
             onLeavingState: function (stateName) {
                 console.log('Leaving state: ' + stateName);
 
-                if (stateName == 'client_chooseCardAction')
+                if (stateName.startsWith('client_')) {
+                    this.resetCardCommands();
+                    this.clearSelectablePlayerHeaders();
                     return;
+                }
                 if (stateName == 'playerChooseAction' && this._switchingToCardActionState) {
                     delete this._switchingToCardActionState;
                     return;
@@ -437,6 +440,182 @@ define([
                                 this.addActionButton('actDiscardCard', _('Discard'), () => this.discardCard(card), 'cardCommands', false, 'red');
                             break;
                         }
+                        case 'client_confirmEffect_playerChooseAction': {
+                            const interaction = this.clientInteraction;
+                            if (interaction?.type == 'effectTargetPlayer') {
+                                const card = interaction.card;
+                                const cardCommandsDiv = document.getElementById('cardCommands');
+                                cardCommandsDiv.replaceChildren();
+                                CuttleCards.manager.getCardElement(card).appendChild(cardCommandsDiv);
+                                if (interaction.cardData.effect_instruct) {
+                                    this.addActionButton('actConfirmEffectInstruct', _(interaction.cardData.effect_instruct), null, 'cardCommands', false, 'gray');
+                                    dojo.addClass('actConfirmEffectInstruct', 'disabled');
+                                }
+                                const cancelEffect = () => {
+                                    this.resetCardCommands();
+                                    this.clearSelectablePlayerHeaders();
+                                    CuttleCards.getCardStock('hand', CuttlePlayers.myId).addCard(card);
+                                    this.clientInteraction = null;
+                                    this.restoreServerGameState();
+                                };
+                                this.addActionButton('actCancelEffectTarget', _('Cancel'), cancelEffect, null, null, 'red');
+                                this.addActionButton('actCancelEffectTarget_card', _('Cancel'), cancelEffect, 'cardCommands', null, 'red');
+                                this.setupClientTargetPlayers();
+                                break;
+                            }
+                            if (interaction?.type == 'effectTargetCard') {
+                                const card = interaction.card;
+                                const cardCommandsDiv = document.getElementById('cardCommands');
+                                cardCommandsDiv.replaceChildren();
+                                CuttleCards.manager.getCardElement(card).appendChild(cardCommandsDiv);
+                                if (interaction.cardData.effect_instruct) {
+                                    this.addActionButton('actConfirmEffectInstruct', _(interaction.cardData.effect_instruct), null, 'cardCommands', false, 'gray');
+                                    dojo.addClass('actConfirmEffectInstruct', 'disabled');
+                                }
+                                const cancelEffect = () => {
+                                    this.resetCardCommands();
+                                    CuttleCards.getCardStock('hand', CuttlePlayers.myId).addCard(card);
+                                    this.clientInteraction = null;
+                                    this.restoreServerGameState();
+                                };
+                                this.addActionButton('actCancelEffectTarget', _('Cancel'), cancelEffect, null, null, 'red');
+                                this.addActionButton('actCancelEffectTarget_card', _('Cancel'), cancelEffect, 'cardCommands', null, 'red');
+                                this.renderClientEffectTarget();
+                                break;
+                            }
+                            if (interaction?.type == 'discardFromHand') {
+                                const card = interaction.card;
+                                const cardCommandsDiv = document.getElementById('cardCommands');
+                                cardCommandsDiv.replaceChildren();
+                                CuttleCards.manager.getCardElement(card).appendChild(cardCommandsDiv);
+                                if (interaction.cardData.effect_instruct) {
+                                    this.addActionButton('actConfirmEffectInstruct', _(interaction.cardData.effect_instruct), null, 'cardCommands', false, 'gray');
+                                    dojo.addClass('actConfirmEffectInstruct', 'disabled');
+                                }
+                                const cancelEffect = () => {
+                                    this.resetCardCommands();
+                                    const originStock = this.gamedatas.gamestate.name.endsWith('playerFromStaging')
+                                        ? CuttleCards.getCardStock('staging')
+                                        : CuttleCards.getCardStock('hand', CuttlePlayers.myId);
+                                    originStock.addCard(card);
+                                    this.clientInteraction = null;
+                                    this.restoreServerGameState();
+                                };
+                                this.addActionButton('actCancelEffectTarget', _('Cancel'), cancelEffect, null, null, 'red');
+                                this.addActionButton('actCancelEffectTarget_card', _('Cancel'), cancelEffect, 'cardCommands', null, 'red');
+                                this.renderClientEffectTarget();
+                                break;
+                            }
+                            if (interaction?.type != 'discardPile')
+                                break;
+
+                            const card = interaction.card;
+                            const cardCommandsDiv = document.getElementById('cardCommands');
+                            cardCommandsDiv.replaceChildren();
+                            CuttleCards.manager.getCardElement(card).appendChild(cardCommandsDiv);
+
+                            if (interaction.cardData.effect_instruct) {
+                                this.addActionButton('actConfirmEffectInstruct', _(interaction.cardData.effect_instruct), null, 'cardCommands', false, 'gray');
+                                dojo.addClass('actConfirmEffectInstruct', 'disabled');
+                            }
+                            const cancelEffect = () => {
+                                this.resetCardCommands();
+                                CuttleCards.getCardStock('hand', CuttlePlayers.myId).addCard(card);
+                                this.hideDiscardPile();
+                                this.clientInteraction = null;
+                                this.restoreServerGameState();
+                            };
+                            this.addActionButton('actCancelEffectTarget', _('Cancel'), cancelEffect, null, null, 'red');
+                            this.addActionButton('actCancelEffectTarget_card', _('Cancel'), cancelEffect, 'cardCommands', null, 'red');
+                            this.renderClientDiscardTarget();
+                            break;
+                        }
+                        case 'client_confirmEffect_playerFromStaging': {
+                            const interaction = this.clientInteraction;
+                            if (interaction?.type == 'effectTargetPlayer') {
+                                const card = interaction.card;
+                                const cardCommandsDiv = document.getElementById('cardCommands');
+                                cardCommandsDiv.replaceChildren();
+                                CuttleCards.manager.getCardElement(card).appendChild(cardCommandsDiv);
+                                if (interaction.cardData.effect_instruct) {
+                                    this.addActionButton('actConfirmEffectInstruct', _(interaction.cardData.effect_instruct), null, 'cardCommands', false, 'gray');
+                                    dojo.addClass('actConfirmEffectInstruct', 'disabled');
+                                }
+                                const cancelEffect = () => {
+                                    this.resetCardCommands();
+                                    this.clearSelectablePlayerHeaders();
+                                    CuttleCards.getCardStock('staging').addCard(card);
+                                    this.clientInteraction = null;
+                                    this.restoreServerGameState();
+                                };
+                                this.addActionButton('actCancelEffectTarget', _('Cancel'), cancelEffect, null, null, 'red');
+                                this.addActionButton('actCancelEffectTarget_card', _('Cancel'), cancelEffect, 'cardCommands', null, 'red');
+                                this.setupClientTargetPlayers();
+                                break;
+                            }
+                            if (interaction?.type == 'effectTargetCard') {
+                                const card = interaction.card;
+                                const cardCommandsDiv = document.getElementById('cardCommands');
+                                cardCommandsDiv.replaceChildren();
+                                CuttleCards.manager.getCardElement(card).appendChild(cardCommandsDiv);
+                                if (interaction.cardData.effect_instruct) {
+                                    this.addActionButton('actConfirmEffectInstruct', _(interaction.cardData.effect_instruct), null, 'cardCommands', false, 'gray');
+                                    dojo.addClass('actConfirmEffectInstruct', 'disabled');
+                                }
+                                const cancelEffect = () => {
+                                    this.resetCardCommands();
+                                    CuttleCards.getCardStock('staging').addCard(card);
+                                    this.clientInteraction = null;
+                                    this.restoreServerGameState();
+                                };
+                                this.addActionButton('actCancelEffectTarget', _('Cancel'), cancelEffect, null, null, 'red');
+                                this.addActionButton('actCancelEffectTarget_card', _('Cancel'), cancelEffect, 'cardCommands', null, 'red');
+                                this.renderClientEffectTarget();
+                                break;
+                            }
+                            if (interaction?.type == 'discardFromHand') {
+                                const card = interaction.card;
+                                const cardCommandsDiv = document.getElementById('cardCommands');
+                                cardCommandsDiv.replaceChildren();
+                                CuttleCards.manager.getCardElement(card).appendChild(cardCommandsDiv);
+                                if (interaction.cardData.effect_instruct) {
+                                    this.addActionButton('actConfirmEffectInstruct', _(interaction.cardData.effect_instruct), null, 'cardCommands', false, 'gray');
+                                    dojo.addClass('actConfirmEffectInstruct', 'disabled');
+                                }
+                                const cancelEffect = () => {
+                                    this.resetCardCommands();
+                                    CuttleCards.getCardStock('staging').addCard(card);
+                                    this.clientInteraction = null;
+                                    this.restoreServerGameState();
+                                };
+                                this.addActionButton('actCancelEffectTarget', _('Cancel'), cancelEffect, null, null, 'red');
+                                this.addActionButton('actCancelEffectTarget_card', _('Cancel'), cancelEffect, 'cardCommands', null, 'red');
+                                this.renderClientEffectTarget();
+                                break;
+                            }
+                            if (interaction?.type != 'discardPile')
+                                break;
+
+                            const card = interaction.card;
+                            const cardCommandsDiv = document.getElementById('cardCommands');
+                            cardCommandsDiv.replaceChildren();
+                            CuttleCards.manager.getCardElement(card).appendChild(cardCommandsDiv);
+                            if (interaction.cardData.effect_instruct) {
+                                this.addActionButton('actConfirmEffectInstruct', _(interaction.cardData.effect_instruct), null, 'cardCommands', false, 'gray');
+                                dojo.addClass('actConfirmEffectInstruct', 'disabled');
+                            }
+                            const cancelEffect = () => {
+                                this.resetCardCommands();
+                                CuttleCards.getCardStock('staging').addCard(card);
+                                this.hideDiscardPile();
+                                this.clientInteraction = null;
+                                this.restoreServerGameState();
+                            };
+                            this.addActionButton('actCancelEffectTarget', _('Cancel'), cancelEffect, null, null, 'red');
+                            this.addActionButton('actCancelEffectTarget_card', _('Cancel'), cancelEffect, 'cardCommands', null, 'red');
+                            this.renderClientDiscardTarget();
+                            break;
+                        }
                         case 'playerForcedDiscard':
                             this.addActionButton('actDiscard-btn', _('Discard selected cards'),
                                 () => {
@@ -507,6 +686,58 @@ define([
                     commandEl.replaceChildren();
                     tableEl.appendChild(commandEl);
                 });
+            },
+
+            renderClientDiscardTarget() {
+                this.renderClientEffectTarget(true);
+            },
+
+            renderClientEffectTarget(closeDiscardPile = false) {
+                const interaction = this.clientInteraction;
+                const targetCommands = document.getElementById('cardTargetCommands');
+                targetCommands.replaceChildren();
+
+                if (!interaction?.targetCard)
+                    return;
+
+                const targetCard = interaction.targetCard;
+                CuttleCards.manager.getCardElement(targetCard).appendChild(targetCommands);
+                this.addActionButton(
+                    'actConfirmEffectTarget',
+                    _(interaction.cardData.effect_target_confirm_text || 'Confirm'),
+                    () => {
+                        this.bgaPerformAction('actPlayCardEffect', {
+                            cardId: interaction.card.id,
+                            targetCardId: targetCard.id
+                        })?.then(() => {
+                            if (closeDiscardPile)
+                                this.hideDiscardPile();
+                        });
+                    },
+                    'cardTargetCommands', false, 'blue'
+                );
+            },
+
+            clearSelectablePlayerHeaders() {
+                document.querySelectorAll('.playertableheader.selectable').forEach(playerHeaderEl => {
+                    playerHeaderEl.classList.remove('selectable');
+                    playerHeaderEl.onclick = null;
+                });
+            },
+
+            setupClientTargetPlayers() {
+                const interaction = this.clientInteraction;
+                this.clearSelectablePlayerHeaders();
+                for (const targetPlayerId of interaction.targetPlayerIds) {
+                    const playerHeaderEl = document.querySelector(`#playertable-${targetPlayerId} .playertableheader`);
+                    if (!playerHeaderEl)
+                        continue;
+                    playerHeaderEl.classList.add('selectable');
+                    playerHeaderEl.onclick = () => this.bgaPerformAction('actPlayCardEffect', {
+                        cardId: interaction.card.id,
+                        targetPlayerId
+                    });
+                }
             },
 
             addCardToBlockableActions(card, playerId, targetCard = null, targetPlayerId = null) {
@@ -745,56 +976,24 @@ define([
                     CuttleCards.getCardStock('pending').addCard(card);
 
                     let cardData = CuttleCards.getCardData(card);
+                    this.clientInteraction = { type: 'discardPile', card, cardData };
                     this.setClientState(`client_confirmEffect_${this.gamedatas.gamestate.name}`, {
                         descriptionmyturn: _(cardData.effect_instruct),
                     });
-
-                    let cardCommandsDiv = document.getElementById('cardCommands');
-                    cardCommandsDiv.replaceChildren();
-                    let cardDiv = CuttleCards.manager.getCardElement(card);
-                    cardDiv.appendChild(cardCommandsDiv);
-
-                    if (cardData.effect_instruct) {
-                        this.addActionButton('actConfirmEffectInstruct', _(cardData.effect_instruct), null, 'cardCommands', false, 'gray');
-                        dojo.addClass('actConfirmEffectInstruct', 'disabled');
-                    }
-                    const cancelEffectFn = () => {
-                        if (this.gamedatas.gamestate.name.endsWith("playerFromStaging"))
-                            CuttleCards.getCardStock('staging').addCard(card);
-                        else
-                            CuttleCards.getCardStock('hand', CuttlePlayers.myId).addCard(card);
-
-                        this.hideDiscardPile();
-                        this.restoreServerGameState();
-                    };
-                    this.addActionButton('actCancelEffectTarget', _('Cancel'), cancelEffectFn, null, null, 'red');
-                    this.addActionButton('actCancelEffectTarget_card', _('Cancel'), cancelEffectFn, 'cardCommands', null, 'red');
 
                     this.examineDiscardPile();
                     let stock = CuttleCards.getCardStock('discardView');
 
                     stock.setSelectionMode('single');
                     stock.onSelectionChange = (selection, lastchange) => {
-                        let cardCommandsDiv = document.getElementById('cardTargetCommands');
-                        cardCommandsDiv.replaceChildren();
-
                         if (selection?.length != 1) {
-                            document.getElementById('table').appendChild(cardCommandsDiv);
+                            this.clientInteraction.targetCard = null;
+                            this.updatePageTitle();
                             return;
                         }
 
-                        let selectedTargetCard = selection[0];
-                        CuttleCards.manager.getCardElement(selectedTargetCard).appendChild(cardCommandsDiv);
-
-                        this.addActionButton('actConfirmEffectTarget',
-                            _(cardData?.effect_target_confirm_text || 'Confirm'),
-                            () => {
-                                this.bgaPerformAction("actPlayCardEffect", { cardId: card.id, targetCardId: selectedTargetCard.id })
-                                    ?.then(() => {
-                                        this.hideDiscardPile();
-                                    });
-                            },
-                            'cardTargetCommands', false, 'blue');
+                        this.clientInteraction.targetCard = selection[0];
+                        this.updatePageTitle();
                     }
                 } else if (Array.isArray(card.targets.players)) {
                     if (card.targets.players.length == 1) {
@@ -803,46 +1002,77 @@ define([
                         CuttleCards.getCardStock('pending').addCard(card);
 
                         let cardData = CuttleCards.getCardData(card);
+                        this.clientInteraction = {
+                            type: 'effectTargetPlayer',
+                            card,
+                            cardData,
+                            targetPlayerIds: card.targets.players,
+                        };
                         this.setClientState(`client_confirmEffect_${this.gamedatas.gamestate.name}`, {
                             descriptionmyturn: _(cardData.effect_instruct),
                         });
-
-                        let cardCommandsDiv = document.getElementById('cardCommands');
-                        cardCommandsDiv.replaceChildren();
-                        let cardDiv = CuttleCards.manager.getCardElement(card);
-                        cardDiv.appendChild(cardCommandsDiv);
-
-                        if (cardData.effect_instruct) {
-                            this.addActionButton('actConfirmEffectInstruct', _(cardData.effect_instruct), null, 'cardCommands', false, 'gray');
-                            dojo.addClass('actConfirmEffectInstruct', 'disabled');
-                        }
-                        const cancelEffectFn = () => {
-                            if (this.gamedatas.gamestate.name.endsWith("playerFromStaging"))
-                                CuttleCards.getCardStock('staging').addCard(card);
-                            else
-                                CuttleCards.getCardStock('hand', CuttlePlayers.myId).addCard(card);
-
-                            CuttleCards.disableAllSelectionModes();
-                            this.restoreServerGameState();
-                        };
-                        this.addActionButton('actCancelEffectTarget', _('Cancel'), cancelEffectFn, null, null, 'red');
-                        this.addActionButton('actCancelEffectTarget_card', _('Cancel'), cancelEffectFn, 'cardCommands', null, 'red');
-
-                        for (const targetPlayerId of card.targets.players) {
-                            let playerHeaderEl = document.querySelector(`#playertable-${targetPlayerId} .playertableheader`);
-                            playerHeaderEl.classList.toggle('selectable', true);
-                            playerHeaderEl.onclick = () => {
-                                this.bgaPerformAction("actPlayCardEffect", { cardId: card.id, targetPlayerId: targetPlayerId });
-                            };
-                        }
+                        return;
                     }
                 } else if (card.targets.players) {
                     CuttleCards.getCardStock('pending').addCard(card);
 
                     let cardData = CuttleCards.getCardData(card);
+                    const handTargetIds = Object.values(card.targets.players)
+                        .flatMap(targetStocks => targetStocks.hand || []);
+                    const isDiscardFromHand = card.type == 5 && handTargetIds.length > 0;
+                    if (isDiscardFromHand)
+                        this.clientInteraction = { type: 'discardFromHand', card, cardData };
+                    const targetCardEntries = Object.entries(card.targets.players)
+                        .flatMap(([targetPlayerId, targetStocks]) => Object.entries(targetStocks)
+                            .map(([stockName, cardIds]) => ({ targetPlayerId, stockName, cardIds })));
+                    const isCardTargetInteraction = !isDiscardFromHand && targetCardEntries.length > 0;
+                    if (isCardTargetInteraction)
+                        this.clientInteraction = { type: 'effectTargetCard', card, cardData };
                     this.setClientState(`client_confirmEffect_${this.gamedatas.gamestate.name}`, {
                         descriptionmyturn: _(cardData.effect_instruct),
                     });
+
+                    if (isDiscardFromHand) {
+                        const stock = CuttleCards.getCardStock('hand', CuttlePlayers.myId);
+                        stock.setSelectionMode('single', stock.getCards().filter(handCard => handTargetIds.includes(handCard.id)));
+                        stock.onSelectionChange = (selection) => {
+                            this.clientInteraction.targetCard = selection?.length == 1 ? selection[0] : null;
+                            this.updatePageTitle();
+                        };
+                        return;
+                    }
+                    if (isCardTargetInteraction) {
+                        for (const { targetPlayerId, stockName, cardIds } of targetCardEntries) {
+                            const stock = CuttleCards.getCardStock(stockName, targetPlayerId);
+                            const allStockCards = stock.getCards();
+                            let selectableCards = allStockCards.filter(targetCard => cardIds.includes(targetCard.id));
+                            if (card.blockable_by_shield && CuttlePlayers.getPlayerShield(targetPlayerId)) {
+                                selectableCards = selectableCards.filter(targetCard => !targetCard.shieldable);
+                                for (let i = selectableCards.length - 1; i >= 0; i--)
+                                    selectableCards.push(...CuttleCards.getAllDescendants(selectableCards[i], allStockCards));
+                            }
+                            stock.setSelectionMode('multiple', selectableCards);
+                            stock.getElement()?.classList.add('playing-blockable-card');
+                            stock.onSelectionChange = (selection, lastchange) => {
+                                if (lastchange?.parent_card_id) {
+                                    stock.unselectCard(lastchange, true);
+                                    const rootCard = CuttleCards.getRootCard(lastchange, stock.getCards());
+                                    if (selection.indexOf(rootCard) >= 0)
+                                        stock.unselectCard(rootCard);
+                                    else
+                                        stock.selectCard(rootCard);
+                                    return;
+                                }
+                                if (selection.length > 1) {
+                                    selection.filter(targetCard => targetCard != lastchange).forEach(targetCard => stock.unselectCard(targetCard, true));
+                                    selection = [lastchange];
+                                }
+                                this.clientInteraction.targetCard = selection?.length == 1 ? selection[0] : null;
+                                this.updatePageTitle();
+                            };
+                        }
+                        return;
+                    }
 
                     let cardCommandsDiv = document.getElementById('cardCommands');
                     cardCommandsDiv.replaceChildren();
@@ -995,7 +1225,7 @@ define([
                 this.notifqueue.setIgnoreNotificationCheck('cardDrawn', (notif) => (notif.args.playerId == CuttlePlayers.myId));
                 this.notifqueue.setIgnoreNotificationCheck('revealHand', (notif) => (notif.args.playerId == CuttlePlayers.myId));
             },
-            handleCommonNotifArgs: function (args) {
+            handleCommonNotifArgs: async function (args) {
                 if (!args) return;
                 let recalcPlayerCardCounts = false;
 
@@ -1073,7 +1303,9 @@ define([
 
                 if (args.moveToDiscard) {
                     this.resetCardCommands();
-                    CuttleCards.getCardStock('discard').addCards(args.moveToDiscard, { finalSide: 'front' });
+                    await CuttleCards.getCardStock('discard').addCards(args.moveToDiscard, { finalSide: 'front' });
+                    if (args.playerId)
+                        CuttleCards.getCardStock('hand', args.playerId)?.updateCardPositions();
                     recalcPlayerCardCounts = true;
                 }
                 if (args.moveToDrawPile) {
@@ -1126,7 +1358,7 @@ define([
                 this.handleCommonNotifArgs(args.args);
             },
             notif_passed: function (args) { console.log('notif_passed', args); this.handleCommonNotifArgs(args); },
-            notif_cardPlayed: function (args) { console.log('notif_cardPlayed', args); this.handleCommonNotifArgs(args); },
+            notif_cardPlayed: async function (args) { console.log('notif_cardPlayed', args); await this.handleCommonNotifArgs(args); },
             notif_cardPlayed_3: function (args) {
                 console.log('notif_cardPlayed_3', args);
                 if (args.moveToHand) {

@@ -36,8 +36,20 @@ let CuttleCards = {
         return data;
     },
     getCardName: function (card) { return this.card_names[card?.type]; },
-    createCardManager: function () {
-        this.manager = new CardManager(this, {
+    createCardManager: function (BgaAnimations, BgaCards) {
+        const animations = [BgaAnimations, BgaAnimations.BgaAnimations, BgaAnimations.default]
+            .find(module => typeof module?.Manager == 'function');
+        const cards = [BgaCards, BgaCards.BgaCards, BgaCards.default]
+            .find(module => typeof module?.Manager == 'function');
+        if (!animations || !cards)
+            throw new Error('Unable to load the official BgaAnimations/BgaCards managers');
+
+        const animationManager = new animations.Manager({
+            animationsActive: () => window.gameui.bgaAnimationsActive(),
+        });
+        this.manager = new cards.Manager({
+            animationManager,
+            type: 'mygame-card',
             getId: (card) => `card-${card.id}`,
             setupDiv: (card, div) => {
                 div.classList.add('mygame-card');
@@ -66,16 +78,42 @@ let CuttleCards = {
                 div.classList.add('mygame-card-back');
             },
             isCardVisible: card => Boolean(card.type),
-            thicknesses: [0, 0],
             cardWidth: 100,
             cardHeight: 150,
+            cardBorderRadius: '7px',
         });
         return this.manager;
     },
+    createPlayerHandStock: function (HandStock, ...args) {
+        const prototype = HandStock.prototype;
+        const originalWatchFloatingState = prototype.watchFloatingState;
+        prototype.watchFloatingState = () => { };
+
+        let handStock;
+        try {
+            handStock = new HandStock(...args);
+        } finally {
+            prototype.watchFloatingState = originalWatchFloatingState;
+        }
+
+        const updatePositionsAfter = method => async function (...methodArgs) {
+            try {
+                return await method.apply(this, methodArgs);
+            } finally {
+                this.updateCardPositions();
+            }
+        };
+        handStock.addCard = updatePositionsAfter(handStock.addCard);
+        handStock.removeCard = updatePositionsAfter(handStock.removeCard);
+        handStock.getElement().style.setProperty('--bga-cards_hand-stock-card-overlap', '50px');
+        handStock.holder.style.setProperty('--bga-cards_hand-stock-height', `150px`);
+
+        return handStock;
+    },
     enableCardParenting: function (stock) {
         const originalAddCards = stock.addCards.bind(stock);
-        stock.addCards = async (cards, animation, settings, shift) => {
-            let success = await originalAddCards(cards, animation, settings, shift);
+        stock.addCards = async (cards, settings, shift) => {
+            let success = await originalAddCards(cards, settings, shift);
 
             for (let card of cards.filter(c => c.parent_card_id)) {
                 let el = CuttleCards.manager.getCardElement(card);
@@ -120,15 +158,11 @@ let CuttleCards = {
         return this.stocks[`${playerId ? playerId : ''}${name}`];
     },
     getSelectionMode: function (stock) {
-        return stock?.selectionMode || 'none';
+        return stock?.getSelectionMode() || 'none';
     },
     isCardSelectable: function (card) {
         const stock = this.manager.getCardStock(card);
-        if (CuttleCards.getSelectionMode(stock) == "none")
-            return false;
-        const unselectableClass = stock.getUnselectableCardClass();
-        const cardEl = this.manager.getCardElement(card);
-        return !cardEl.classList.contains(unselectableClass);
+        return CuttleCards.getSelectionMode(stock) != "none" && stock.isSelectable(card);
     },
     disableAllSelectionModes: function () {
         let playerHeaderEls = document.querySelectorAll(`.playertableheader.selectable`);
@@ -142,23 +176,21 @@ let CuttleCards = {
             stock.setSelectionMode('none');
             stock.onSelectionChange = null;
             stock.setOpened?.(false);
-            stock.element.classList.remove('playing-blockable-card');
-            delete stock.element.dataset.selectreason;
+            stock.getElement().classList.remove('playing-blockable-card');
+            delete stock.getElement().dataset.selectreason;
         });
     },
-    resetDeck: function () {
+    resetDeck: async function () {
         const tableEl = document.getElementById('table');
         tableEl.appendChild(document.getElementById('cardCommands'));
         tableEl.appendChild(document.getElementById('cardTargetCommands'));
 
         const deck = this.getCardStock('deck');
+        this.disableAllSelectionModes();
         Object.values(this.stocks).forEach(stock => {
-            if (stock != deck) {
-                deck.addCards(stock.getCards());
-            }
+            stock.getCards().slice().forEach(card => this.manager.removeCard(card));
         });
-        deck.getCards().forEach(card => this.manager.removeCard(card));
-        deck.setCardNumber(52);
+        await deck.setCardNumber(52);
         return deck;
     },
     getRootCard: function (card, cards) {

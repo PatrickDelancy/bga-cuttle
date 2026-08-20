@@ -19,13 +19,17 @@ define([
     "dojo", "dojo/_base/declare",
     "ebg/core/gamegui",
     "ebg/counter",
-    // https://github.com/thoun/bga-cards/blob/main/EXAMPLES.md
-    g_gamethemeurl + "modules/js/bga-cards/bga-cards.js",
+    getLibUrl('bga-animations', '1.x'),
+    getLibUrl('bga-cards', '1.x'),
     g_gamethemeurl + "modules/js/cuttle/cuttle-rules.js",
     g_gamethemeurl + "modules/js/cuttle/cuttle-players.js",
     g_gamethemeurl + "modules/js/cuttle/cuttle-cards.js",
 ],
-    function (dojo, declare, gamegui) {
+    function (dojo, declare, gamegui, counter, BgaAnimations, BgaCards) {
+        BgaAnimations = [BgaAnimations, BgaAnimations.BgaAnimations, BgaAnimations.default]
+            .find(module => typeof module?.Manager == 'function') || BgaAnimations;
+        BgaCards = [BgaCards, BgaCards.BgaCards, BgaCards.default]
+            .find(module => typeof module?.Manager == 'function') || BgaCards;
 
         return declare("bgagame.cuttle", gamegui, {
             cardWidth: 110,
@@ -33,7 +37,7 @@ define([
 
             constructor: function () {
                 console.log('cuttle constructor');
-                CuttleCards.createCardManager();
+                CuttleCards.createCardManager(BgaAnimations, BgaCards);
             },
 
             /*
@@ -112,7 +116,7 @@ define([
                     return false;
                 };
                 const deck = CuttleCards.setCardStock('deck',
-                    new Deck(CuttleCards.manager, document.getElementById('drawpile'), {
+                    new BgaCards.Deck(CuttleCards.manager, document.getElementById('drawpile'), {
                         cardNumber: gamedatas.deckCount || 0,
                         counter: { hideWhenEmpty: false, position: 'center', extraClasses: 'text-shadow', },
                         autoUpdateCardNumber: false
@@ -121,26 +125,24 @@ define([
                 if (!CuttlePlayers.isSpectator) deck.onCardClick = this.onDrawPileClick.bind(this);
 
                 const discard = CuttleCards.setCardStock('discard',
-                    new AllVisibleDeck(CuttleCards.manager, document.getElementById('discardpile'), {
-                        cardNumber: Object.keys(gamedatas.discard || {}).length || 0,
+                    new BgaCards.AllVisibleDeck(CuttleCards.manager, document.getElementById('discardpile'), {
                         counter: { hideWhenEmpty: true, position: 'center', extraClasses: 'text-shadow', },
-                        autoUpdateCardNumber: true,
                         direction: 'horizontal',
                         shift: '0px'
                     })
                 );
-                CuttleCards.setCardStock('discardView', new LineStock(CuttleCards.manager, document.getElementById('discardView')));
+                CuttleCards.setCardStock('discardView', new BgaCards.LineStock(CuttleCards.manager, document.getElementById('discardView')));
                 discard.onCardClick = this.examineDiscardPile.bind(this);
                 document.getElementById('discardViewClose').onclick = this.hideDiscardPile.bind(this);
 
                 if (gamedatas.discard)
                     discard.addCards(Object.values(gamedatas.discard));
 
-                const staging = CuttleCards.setCardStock('staging', new LineStock(CuttleCards.manager, document.getElementById(`stagingLine`)));
+                const staging = CuttleCards.setCardStock('staging', new BgaCards.LineStock(CuttleCards.manager, document.getElementById(`stagingLine`)));
                 if (gamedatas.staging)
                     staging.addCards(Object.values(gamedatas.staging));
 
-                CuttleCards.setCardStock('blockableActions', new HandStock(CuttleCards.manager, document.getElementById('blockableActionLine'), { inclination: 5, cardShift: '10px', cardOverlap: '25px' }));
+                CuttleCards.setCardStock('blockableActions', CuttleCards.createPlayerHandStock(BgaCards.HandStock, CuttleCards.manager, document.getElementById('blockableActionLine'), { cardOverlap: 25 }));
 
                 const statusSpyglassMarkup = `<div class="playerstatus-spyglass" title="${_("This player can see the contents of other players' hands")}"><i class="fa6-solid fa6-glasses"></i></div>`;
                 const statusShieldMarkup = `<div class="playerstatus-shield" title="${_("This player's active cards are protected from targeted effects")}"><i class="fa6-solid fa6-shield"></i></div>`;
@@ -176,22 +178,21 @@ define([
                     <!-- END player -->`);
 
                     let hand = CuttleCards.setCardStock('hand', player.id,
-                        new HandStock(CuttleCards.manager, document.getElementById(`playerhand_${player.id}`), {
-                            cardOverlap: '50px',
-                            inclination: 5,
-                            sort: sortFunction('type', 'type_arg')
+                        CuttleCards.createPlayerHandStock(BgaCards.HandStock, CuttleCards.manager, document.getElementById(`playerhand_${player.id}`), {
+                            cardOverlap: 50,
+                            sort: BgaCards.sort('type', 'type_arg')
                         })
                     );
                     hand.addCards(Object.values(player.hand || {}));
 
                     let pointStock = CuttleCards.setCardStock('points', player.id,
-                        new LineStock(CuttleCards.manager, document.getElementById(`playerpoints_${player.id}`), { sort: sortFunction('type', 'type_arg') })
+                        new BgaCards.LineStock(CuttleCards.manager, document.getElementById(`playerpoints_${player.id}`), { sort: BgaCards.sort('type', 'type_arg') })
                     );
                     CuttleCards.enableCardParenting(pointStock);
                     pointStock.addCards(Object.values(player.point_cards || {}));
 
                     let effectStock = CuttleCards.setCardStock('effects', player.id,
-                        new LineStock(CuttleCards.manager, document.getElementById(`playereffects_${player.id}`), { sort: sortFunction('type', 'type_arg') })
+                        new BgaCards.LineStock(CuttleCards.manager, document.getElementById(`playereffects_${player.id}`), { sort: BgaCards.sort('type', 'type_arg') })
                     );
                     CuttleCards.enableCardParenting(effectStock);
                     effectStock.addCards(Object.values(player.effect_cards || {}));
@@ -219,7 +220,7 @@ define([
 
                 this.onDealerChanged(CuttlePlayers.dealerId);
 
-                const pending = CuttleCards.setCardStock('pending', new LineStock(CuttleCards.manager, document.getElementById(`pendingPile`)));
+                const pending = CuttleCards.setCardStock('pending', new BgaCards.LineStock(CuttleCards.manager, document.getElementById(`pendingPile`)));
                 if (!CuttlePlayers.isSpectator) pending.onCardClick = this.onCardClickedShowReason.bind(this);
 
                 if (gamedatas.blockableActions) {
@@ -253,8 +254,15 @@ define([
             onEnteringState: function (stateName, args) {
                 console.log('Entering state: ' + stateName, args);
                 if (stateName == 'gameEnd') {
-                    for (let result of args.args.result) {
-                        this.scoreCtrl[result.id].setValue(parseInt(result.score));
+                    const results = args?.args?.result;
+                    const resultList = Array.isArray(results)
+                        ? results
+                        : results && typeof results == 'object'
+                            ? Object.values(results)
+                            : [];
+                    for (let result of resultList) {
+                        if (result?.id != null && this.scoreCtrl[result.id])
+                            this.scoreCtrl[result.id].setValue(parseInt(result.score));
                     }
                     return;
                 }
@@ -269,7 +277,7 @@ define([
                         const deck = CuttleCards.getCardStock('deck');
 
                         const handLimit = CuttlePlayers.getHandLimit(CuttlePlayers.myId);
-                        if ((handLimit == 0 || handCards.length < handLimit) && deck.getCards().length > 0) {
+                        if ((handLimit == 0 || handCards.length < handLimit) && deck.getCardNumber() > 0) {
                             deck.setSelectionMode('single');
                         }
                         playerHand.onSelectionChange = this.onSelectionChangeChooseAction.bind(this);
@@ -308,7 +316,7 @@ define([
                         let handSize = playerHand.getCards().length;
 
                         playerHand.setSelectionMode('multiple');
-                        playerHand.element.dataset.selectreason = 'discard';
+                        playerHand.getElement().dataset.selectreason = 'discard';
                         playerHand.onSelectionChange = (selection, lastchange) => {
                             if (selection.length >= 2 || selection.length >= handSize) {
                                 playerHand.setSelectableCards(selection);
@@ -350,7 +358,8 @@ define([
                 if (this.isCurrentPlayerActive()) {
                     switch (stateName) {
                         case 'playerChooseAction':
-                            if (CuttleCards.getCardStock('deck').getCards().length > 0) {
+                            if (CuttleCards.getCardStock('deck').getCardNumber() > 0) {
+                                CuttleCards.getCardStock('deck').setSelectionMode('single');
                                 this.addActionButton('actDrawCard-btn', _('Draw a card'), () => this.onDrawPileClick());
 
                                 let handLimit = CuttlePlayers.getHandLimit(CuttlePlayers.myId);
@@ -481,7 +490,18 @@ define([
                 return CuttlePlayers.isSpectator || typeof g_replayFrom != 'undefined' || g_archive_mode;
             },
 
+            resetCardCommands() {
+                const tableEl = document.getElementById('table');
+                ['cardCommands', 'cardTargetCommands'].forEach(commandId => {
+                    const commandEl = document.getElementById(commandId);
+                    commandEl.replaceChildren();
+                    tableEl.appendChild(commandEl);
+                });
+            },
+
             addCardToBlockableActions(card, playerId, targetCard = null, targetPlayerId = null) {
+                this.resetCardCommands();
+
                 let stock = CuttleCards.getCardStock('blockableActions');
                 let existingCards = stock.getCards();
                 stock.addCard(card);
@@ -849,7 +869,7 @@ define([
                             }
 
                             stock.setSelectionMode('multiple', selectableCards);
-                            stock.element?.classList.add('playing-blockable-card');
+                            stock.getElement()?.classList.add('playing-blockable-card');
                             stock.onSelectionChange = (selection, lastchange) => {
                                 if (lastchange?.parent_card_id) {
                                     stock.unselectCard(lastchange, true);
@@ -990,7 +1010,7 @@ define([
                         this.onPlayerShieldChanged($playerId, args.playerShields[$playerId]);
 
                 if (args.unstageCards)
-                    CuttleCards.getCardStock('deck').addCards(args.unstageCards, null, { visible: false });
+                    CuttleCards.getCardStock('deck').addCards(args.unstageCards, { finalSide: 'back' });
 
                 if (args.moveToPoints && args.playerId) {
                     CuttleCards.getCardStock('points', args.playerId).addCards(args.moveToPoints);
@@ -1029,21 +1049,22 @@ define([
                 }
 
                 if (args.drawToHand && args.playerId) {
-                    CuttleCards.getCardStock('hand', args.playerId).addCards(args.drawToHand, { fromElement: document.getElementById('drawpile'), originalSide: 'back' });
+                    CuttleCards.getCardStock('hand', args.playerId).addCards(args.drawToHand, { fromElement: document.getElementById('drawpile'), initialSide: 'back', finalSide: 'front' });
                     CuttleCards.getCardStock('deck').setCardNumber(CuttleCards.getCardStock('deck').getCardNumber() - (args.drawToHand.length || 1) || 0);
                     recalcPlayerCardCounts = true;
                 }
                 if (args.drawToStaging) {
-                    CuttleCards.getCardStock('staging').addCards(args.drawToStaging, { fromElement: document.getElementById('drawpile'), originalSide: 'back' });
+                    CuttleCards.getCardStock('staging').addCards(args.drawToStaging, { fromElement: document.getElementById('drawpile'), initialSide: 'back', finalSide: 'front' });
                     CuttleCards.getCardStock('deck').setCardNumber(CuttleCards.getCardStock('deck').getCardNumber() - (args.drawToStaging.length || 1) || 0);
                 }
 
                 if (args.moveToDiscard) {
-                    CuttleCards.getCardStock('discard').addCards(args.moveToDiscard, null, { visible: true });
+                    this.resetCardCommands();
+                    CuttleCards.getCardStock('discard').addCards(args.moveToDiscard, { finalSide: 'front' });
                     recalcPlayerCardCounts = true;
                 }
                 if (args.moveToDrawPile) {
-                    CuttleCards.getCardStock('deck').addCards(args.moveToDrawPile.map(c => ({ id: c.id })), null, { visible: false });
+                    CuttleCards.getCardStock('deck').addCards(args.moveToDrawPile.map(c => ({ id: c.id })), { finalSide: 'back' });
                     CuttleCards.getCardStock('deck').setCardNumber(CuttleCards.getCardStock('deck').getCardNumber() + (args.moveToDrawPile.length || 1) || 0);
                 }
 
@@ -1069,7 +1090,7 @@ define([
                 }
             },
 
-            notif_newRound: function (args) {
+            notif_newRound: async function (args) {
                 console.log('notif_newRound', args);
                 this.handleCommonNotifArgs(args);
 
@@ -1083,8 +1104,8 @@ define([
 
                 this.onDealerChanged(args.dealerId);
 
-                let deck = CuttleCards.resetDeck();
-                deck.shuffle();
+                let deck = await CuttleCards.resetDeck();
+                await deck.shuffle();
             },
             notify_endRound: function (args) {
                 console.log('notif_endRound', args.args, this.notifqueue);

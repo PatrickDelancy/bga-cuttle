@@ -53,11 +53,11 @@ body>.card {
     user-select: none;
 }
 
-.card-stock .card.bga-cards_selectable-card:not(.bga-cards_disabled-card) {
+.card-stock .card.bga-cards_selectable-card:not(.bga-cards_unselectable-card) {
     cursor: pointer;
 }
 
-.card-stock .card.bga-cards_disabled-card {
+.card-stock .card.bga-cards_unselectable-card {
     cursor: not-allowed;
     filter: contrast(0.6);
 }
@@ -119,7 +119,7 @@ body>.card {
 }
 
 .card-stock.hand-stock .card:not(:first-child) {
-    margin-left: calc(-1 * var(--card-overlap));
+    margin-left: calc(-1 * var(--bga-cards_hand-stock-card-overlap, var(--card-overlap)));
 }
 
 .card-stock.manual-position-stock {
@@ -612,13 +612,15 @@ html.theme_cuttlefish .playerfield {
     background-color: #34a2ab;
 }
 
-.hand-stock>.mygame-card.bga-cards_selected-card {
+.hand-stock>.mygame-card.bga-cards_selected-card,
+.hand-stock>.mygame-card:has(>.card-commands) {
     animation: inherit !important;
     transform: translateY(-40%) !important;
     z-index: 100
 }
 
-.line-stock>.mygame-card.bga-cards_selected-card {
+.line-stock>.mygame-card.bga-cards_selected-card,
+.line-stock>.mygame-card:has(>.card-commands) {
     animation: inherit !important;
     transform: translateY(-10%) !important;
     z-index: 100
@@ -675,7 +677,7 @@ html.theme_cuttlefish .playerfield {
     margin: 0 20px
 }
 
-.mygame-card.bga-cards_selected-card>.card-commands,
+.mygame-card>.card-commands,
 #pendingPile .card-commands {
     bottom: 100%;
     display: block;
@@ -746,7 +748,7 @@ html.theme_cuttlefish .playerfield {
     width: 180px
 }
 
-.player-shielded .playing-blockable-card .bga-cards_disabled-card.shieldable:not(:has(.card))::after {
+.player-shielded .playing-blockable-card .bga-cards_unselectable-card.shieldable:not(:has(.card))::after {
     content: '\f132';
     /* <i class="fa-solid fa-shield"></i> */
     font-family: FontAwesome;

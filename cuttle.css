@@ -364,6 +364,10 @@ html.theme_cuttlefish .playerfield {
     z-index: 100
 }
 
+.card-stock.hand-stock>.bga-animations_placeholder:first-child+.bga-cards_card {
+    margin-left: 0 !important
+}
+
 .line-stock>.mygame-card:has(>.card-commands) {
     animation: inherit !important;
     transform: translateY(-10%) !important;

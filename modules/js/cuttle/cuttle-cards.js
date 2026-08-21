@@ -81,8 +81,6 @@ let CuttleCards = {
             cardWidth: 100,
             cardHeight: 150,
             cardBorderRadius: '7px',
-            selectableCardStyle: { outlineSize: 3, outlineColor: 'orange' },
-            selectedCardStyle: { outlineSize: 3, outlineColor: 'blueviolet' },
         });
         return this.manager;
     },
@@ -97,22 +95,6 @@ let CuttleCards = {
         } finally {
             prototype.watchFloatingState = originalWatchFloatingState;
         }
-
-        const updatePositionsAfter = method => async function (...methodArgs) {
-            try {
-                return await method.apply(this, methodArgs);
-            } finally {
-                this.updateCardPositions();
-            }
-        };
-        handStock.addCard = updatePositionsAfter(handStock.addCard);
-        handStock.removeCard = updatePositionsAfter(handStock.removeCard);
-        handStock.removeCards = updatePositionsAfter(handStock.removeCards);
-        handStock.getElement().style.setProperty('--bga-cards_hand-stock-card-overlap', '50px');
-        handStock.getElement().style.setProperty('--bga-cards_selectable-card_outline-size', '3px');
-        handStock.getElement().style.setProperty('--bga-cards_selectable-card_outline-color', 'orange');
-        handStock.getElement().style.setProperty('--bga-cards_selected-card_outline-size', '3px');
-        handStock.getElement().style.setProperty('--bga-cards_selected-card_outline-color', 'blueviolet');
         handStock.holder.style.setProperty('--bga-cards_hand-stock-height', `150px`);
 
         return handStock;

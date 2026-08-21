@@ -52,8 +52,9 @@ define([
                 
                 "gamedatas" argument contains all datas retrieved by your "getAllDatas" PHP method.
             */
-            setup: function (gamedatas) {
+            setup: async function (gamedatas) {
                 console.log("Starting game setup", gamedatas);
+                this.cardStocksReady = false;
 
                 CuttlePlayers.setup(gamedatas);
                 CuttleCards.setup(gamedatas);
@@ -136,11 +137,11 @@ define([
                 document.getElementById('discardViewClose').onclick = this.hideDiscardPile.bind(this);
 
                 if (gamedatas.discard)
-                    discard.addCards(Object.values(gamedatas.discard));
+                    await discard.addCards(Object.values(gamedatas.discard));
 
                 const staging = CuttleCards.setCardStock('staging', new BgaCards.LineStock(CuttleCards.manager, document.getElementById(`stagingLine`)));
                 if (gamedatas.staging)
-                    staging.addCards(Object.values(gamedatas.staging));
+                    await staging.addCards(Object.values(gamedatas.staging));
 
                 CuttleCards.setCardStock('blockableActions', CuttleCards.createPlayerHandStock(BgaCards.HandStock, CuttleCards.manager, document.getElementById('blockableActionLine'), { cardOverlap: 25 }));
 
@@ -148,7 +149,7 @@ define([
                 const statusShieldMarkup = `<div class="playerstatus-shield" title="${_("This player's active cards are protected from targeted effects")}"><i class="fa6-solid fa6-shield"></i></div>`;
                 const statusDealerMarkup = `<div class="playerstatus-dealer" title="${_("This player is dealer for this round")}"><i class="fa6-regular fa6-hand"></i></div>`;
 
-                CuttlePlayers.getPlayers().forEach(player => {
+                for (const player of CuttlePlayers.getPlayers()) {
                     const isCurrentPlayer = player.id == CuttlePlayers.myId;
 
                     const handLimit = CuttlePlayers.getHandLimit(player.id);
@@ -180,22 +181,24 @@ define([
                     let hand = CuttleCards.setCardStock('hand', player.id,
                         CuttleCards.createPlayerHandStock(BgaCards.HandStock, CuttleCards.manager, document.getElementById(`playerhand_${player.id}`), {
                             cardOverlap: 50,
-                            sort: BgaCards.sort('type', 'type_arg')
+                            sort: BgaCards.sort('type', 'type_arg'),
+                            selectableCardStyle: { outlineSize: 5, outlineColor: 'orange' },
+                            selectedCardStyle: { outlineSize: 5, outlineColor: 'blueviolet' }
                         })
                     );
-                    hand.addCards(Object.values(player.hand || {}));
+                    await hand.addCards(Object.values(player.hand || {}));
 
                     let pointStock = CuttleCards.setCardStock('points', player.id,
                         new BgaCards.LineStock(CuttleCards.manager, document.getElementById(`playerpoints_${player.id}`), { sort: BgaCards.sort('type', 'type_arg') })
                     );
                     CuttleCards.enableCardParenting(pointStock);
-                    pointStock.addCards(Object.values(player.point_cards || {}));
+                    await pointStock.addCards(Object.values(player.point_cards || {}));
 
                     let effectStock = CuttleCards.setCardStock('effects', player.id,
                         new BgaCards.LineStock(CuttleCards.manager, document.getElementById(`playereffects_${player.id}`), { sort: BgaCards.sort('type', 'type_arg') })
                     );
                     CuttleCards.enableCardParenting(effectStock);
-                    effectStock.addCards(Object.values(player.effect_cards || {}));
+                    await effectStock.addCards(Object.values(player.effect_cards || {}));
 
                     if (!CuttlePlayers.isSpectator) {
                         hand.onCardClick = this.onCardClickedShowReason.bind(this);
@@ -216,7 +219,7 @@ define([
                     this.onPlayerPointsChanged(player.id, player.points);
                     this.onPlayerTargetPointsChanged(player.id, player.target_points);
                     this.onPlayerCardCountChanged(player.id, Object.values(player.hand || {}).length);
-                });
+                }
 
                 this.onDealerChanged(CuttlePlayers.dealerId);
 
@@ -225,7 +228,7 @@ define([
 
                 if (gamedatas.blockableActions) {
                     for (let action of gamedatas.blockableActions) {
-                        this.addCardToBlockableActions(
+                        await this.addCardToBlockableActions(
                             action.card,
                             action.playerId,
                             action.targetCard,
@@ -235,6 +238,10 @@ define([
                 }
 
                 this.setupNotifications();
+                this.cardStocksReady = true;
+                if (this.gamedatas.gamestate)
+                    this.onEnteringState(this.gamedatas.gamestate.name, this.gamedatas.gamestate);
+                this.updatePageTitle();
 
                 console.log("Ending game setup");
             },
@@ -253,6 +260,8 @@ define([
             //
             onEnteringState: function (stateName, args) {
                 console.log('Entering state: ' + stateName, args);
+                if (!this.cardStocksReady)
+                    return;
                 if (stateName == 'gameEnd') {
                     const results = args?.args?.result;
                     const resultList = Array.isArray(results)
@@ -368,6 +377,8 @@ define([
             //        
             onUpdateActionButtons: function (stateName, args) {
                 console.log('onUpdateActionButtons: ' + stateName, args);
+                if (!this.cardStocksReady)
+                    return;
                 if (this.isCurrentPlayerActive()) {
                     switch (stateName) {
                         case 'playerChooseAction':
@@ -740,12 +751,12 @@ define([
                 }
             },
 
-            addCardToBlockableActions(card, playerId, targetCard = null, targetPlayerId = null) {
+            async addCardToBlockableActions(card, playerId, targetCard = null, targetPlayerId = null) {
                 this.resetCardCommands();
 
                 let stock = CuttleCards.getCardStock('blockableActions');
                 let existingCards = stock.getCards();
-                stock.addCard(card);
+                await stock.addCard(card);
 
                 let message = "";
 
@@ -865,7 +876,7 @@ define([
                 this.bgaPerformAction("actDrawCard", {});
             },
 
-            examineDiscardPile: function () {
+            examineDiscardPile: async function () {
                 if (document.getElementById('discardViewWrapper').classList.contains('show'))
                     return; // already visible
 
@@ -874,16 +885,16 @@ define([
 
                 // reveal the discard pile in a user-friendly window
                 document.getElementById('discardViewWrapper').classList.add('show');
-                discardView.addCards(discard.getCards());
+                await discardView.addCards(discard.getCards());
             },
-            hideDiscardPile: function () {
+            hideDiscardPile: async function () {
                 if (!document.getElementById('discardViewWrapper').classList.contains('show'))
                     return; // already hidden
 
                 let discard = CuttleCards.getCardStock('discard');
                 let discardView = CuttleCards.getCardStock('discardView');
 
-                discard.addCards(discardView.getCards());
+                await discard.addCards(discardView.getCards());
                 document.getElementById('discardViewWrapper').classList.remove('show');
             },
 
@@ -1250,21 +1261,21 @@ define([
                         this.onPlayerShieldChanged($playerId, args.playerShields[$playerId]);
 
                 if (args.unstageCards)
-                    CuttleCards.getCardStock('deck').addCards(args.unstageCards, { finalSide: 'back' });
+                    await CuttleCards.getCardStock('deck').addCards(args.unstageCards, { finalSide: 'back' });
 
                 if (args.moveToPoints && args.playerId) {
                     this.resetCardCommands();
-                    CuttleCards.getCardStock('points', args.playerId).addCards(args.moveToPoints);
+                    await CuttleCards.getCardStock('points', args.playerId).addCards(args.moveToPoints);
                     recalcPlayerCardCounts = true;
                 }
                 if (args.moveToEffects && args.playerId) {
                     this.resetCardCommands();
-                    CuttleCards.getCardStock('effects', args.playerId).addCards(args.moveToEffects);
+                    await CuttleCards.getCardStock('effects', args.playerId).addCards(args.moveToEffects);
                     recalcPlayerCardCounts = true;
                 }
                 if (args.moveToHand && args.playerId) {
                     this.resetCardCommands();
-                    CuttleCards.getCardStock('hand', args.playerId).addCards(args.playerId == CuttlePlayers.myId || CuttlePlayers.getPlayerHasSpyglass(CuttlePlayers.myId)
+                    await CuttleCards.getCardStock('hand', args.playerId).addCards(args.playerId == CuttlePlayers.myId || CuttlePlayers.getPlayerHasSpyglass(CuttlePlayers.myId)
                         ? args.moveToHand
                         : args.moveToHand.map(c => ({ id: c.id }))
                     );
@@ -1272,7 +1283,7 @@ define([
                 }
                 if (args.moveToOtherHand) {
                     for (let $playerId in args.moveToOtherHand)
-                        CuttleCards
+                        await CuttleCards
                             .getCardStock('hand', $playerId)
                             .addCards($playerId == CuttlePlayers.myId || CuttlePlayers.getPlayerHasSpyglass(CuttlePlayers.myId)
                                 ? args.moveToOtherHand[$playerId]
@@ -1282,35 +1293,41 @@ define([
                 }
                 if (args.moveToOtherPoints) {
                     for (let $playerId in args.moveToOtherPoints)
-                        CuttleCards.getCardStock('points', $playerId).addCards(args.moveToOtherPoints[$playerId]);
+                        await CuttleCards.getCardStock('points', $playerId).addCards(args.moveToOtherPoints[$playerId]);
                     recalcPlayerCardCounts = true;
                 }
                 if (args.moveToOtherEffects) {
                     for (let $playerId in args.moveToOtherEffects)
-                        CuttleCards.getCardStock('effects', $playerId).addCards(args.moveToOtherEffects[$playerId]);
+                        await CuttleCards.getCardStock('effects', $playerId).addCards(args.moveToOtherEffects[$playerId]);
                     recalcPlayerCardCounts = true;
                 }
 
                 if (args.drawToHand && args.playerId) {
-                    CuttleCards.getCardStock('hand', args.playerId).addCards(args.drawToHand, { fromElement: document.getElementById('drawpile'), initialSide: 'back', finalSide: 'front' });
-                    CuttleCards.getCardStock('deck').setCardNumber(CuttleCards.getCardStock('deck').getCardNumber() - (args.drawToHand.length || 1) || 0);
+                    await CuttleCards.getCardStock('hand', args.playerId).addCards(args.drawToHand, { fromElement: document.getElementById('drawpile'), initialSide: 'back', finalSide: 'front' });
+                    await CuttleCards.getCardStock('deck').setCardNumber(CuttleCards.getCardStock('deck').getCardNumber() - (args.drawToHand.length || 1) || 0);
                     recalcPlayerCardCounts = true;
                 }
                 if (args.drawToStaging) {
-                    CuttleCards.getCardStock('staging').addCards(args.drawToStaging, { fromElement: document.getElementById('drawpile'), initialSide: 'back', finalSide: 'front' });
-                    CuttleCards.getCardStock('deck').setCardNumber(CuttleCards.getCardStock('deck').getCardNumber() - (args.drawToStaging.length || 1) || 0);
+                    await CuttleCards.getCardStock('staging').addCards(args.drawToStaging, { fromElement: document.getElementById('drawpile'), initialSide: 'back', finalSide: 'front' });
+                    await CuttleCards.getCardStock('deck').setCardNumber(CuttleCards.getCardStock('deck').getCardNumber() - (args.drawToStaging.length || 1) || 0);
                 }
 
                 if (args.moveToDiscard) {
                     this.resetCardCommands();
-                    await CuttleCards.getCardStock('discard').addCards(args.moveToDiscard, { finalSide: 'front' });
-                    if (args.playerId)
-                        CuttleCards.getCardStock('hand', args.playerId)?.updateCardPositions();
+                    const discardStock = CuttleCards.getCardStock('discard');
+                    const sourceHand = args.playerId ? CuttleCards.getCardStock('hand', args.playerId) : null;
+                    for (const card of args.moveToDiscard) {
+                        if (!discardStock.contains(card))
+                            await discardStock.addCard(card, {
+                                fromStock: sourceHand,
+                                finalSide: 'front'
+                            });
+                    }
                     recalcPlayerCardCounts = true;
                 }
                 if (args.moveToDrawPile) {
-                    CuttleCards.getCardStock('deck').addCards(args.moveToDrawPile.map(c => ({ id: c.id })), { finalSide: 'back' });
-                    CuttleCards.getCardStock('deck').setCardNumber(CuttleCards.getCardStock('deck').getCardNumber() + (args.moveToDrawPile.length || 1) || 0);
+                    await CuttleCards.getCardStock('deck').addCards(args.moveToDrawPile.map(c => ({ id: c.id })), { finalSide: 'back' });
+                    await CuttleCards.getCardStock('deck').setCardNumber(CuttleCards.getCardStock('deck').getCardNumber() + (args.moveToDrawPile.length || 1) || 0);
                 }
 
                 if (args.playerHands) {
@@ -1326,7 +1343,7 @@ define([
                     recalcPlayerCardCounts = true;
                 }
                 if (args.deckCount != null)
-                    CuttleCards.getCardStock('deck').setCardNumber(args.deckCount);
+                    await CuttleCards.getCardStock('deck').setCardNumber(args.deckCount);
 
                 if (recalcPlayerCardCounts) {
                     CuttlePlayers.getPlayerIds().forEach((playerId) => {
@@ -1337,7 +1354,7 @@ define([
 
             notif_newRound: async function (args) {
                 console.log('notif_newRound', args);
-                this.handleCommonNotifArgs(args);
+                await this.handleCommonNotifArgs(args);
 
                 let roundMarkerEl = document.getElementById('roundMarker');
                 if (roundMarkerEl)
@@ -1352,28 +1369,29 @@ define([
                 let deck = await CuttleCards.resetDeck();
                 await deck.shuffle();
             },
-            notify_endRound: function (args) {
+            notify_endRound: async function (args) {
                 console.log('notif_endRound', args.args, this.notifqueue);
                 //this.notifqueue.setSynchronousDuration(5000);
-                this.handleCommonNotifArgs(args.args);
+                await this.handleCommonNotifArgs(args.args);
             },
-            notif_passed: function (args) { console.log('notif_passed', args); this.handleCommonNotifArgs(args); },
+            notif_passed: async function (args) { console.log('notif_passed', args); await this.handleCommonNotifArgs(args); },
             notif_cardPlayed: async function (args) { console.log('notif_cardPlayed', args); await this.handleCommonNotifArgs(args); },
-            notif_cardPlayed_3: function (args) {
+            notif_cardPlayed_3: async function (args) {
                 console.log('notif_cardPlayed_3', args);
                 if (args.moveToHand) {
-                    CuttleCards.getCardStock('staging').addCards(args.moveToHand);
+                    await CuttleCards.getCardStock('staging').addCards(args.moveToHand);
                 }
-                setTimeout(() => this.handleCommonNotifArgs(args), 1500);
+                await new Promise(resolve => setTimeout(resolve, 1500));
+                await this.handleCommonNotifArgs(args);
             },
-            notif_cardDrawnSelf: function (args) { console.log('notif_cardDrawnSelf', args); this.handleCommonNotifArgs(args); },
-            notif_cardDrawn: function (args) { console.log('notif_cardDrawn', args); this.handleCommonNotifArgs(args); },
-            notif_cardPlaying: function (args) {
+            notif_cardDrawnSelf: async function (args) { console.log('notif_cardDrawnSelf', args); await this.handleCommonNotifArgs(args); },
+            notif_cardDrawn: async function (args) { console.log('notif_cardDrawn', args); await this.handleCommonNotifArgs(args); },
+            notif_cardPlaying: async function (args) {
                 console.log('notif_cardPlaying', args);
-                this.handleCommonNotifArgs(args);
+                await this.handleCommonNotifArgs(args);
 
                 if (args.blockableAction?.card) {
-                    this.addCardToBlockableActions(
+                    await this.addCardToBlockableActions(
                         args.blockableAction.card,
                         args.blockableAction.activePlayerId,
                         args.blockableAction.targetCard,
@@ -1381,8 +1399,8 @@ define([
                     );
                 }
             },
-            notif_revealHand: function (args) { console.log('notif_revealHand', args); this.handleCommonNotifArgs(args); },
-            notif_effectBlocked: function (args) { console.log('notif_effectBlocked', args); this.handleCommonNotifArgs(args); },
-            notif_effectAllowed: function (args) { console.log('notif_effectAllowed', args); this.handleCommonNotifArgs(args); },
+            notif_revealHand: async function (args) { console.log('notif_revealHand', args); await this.handleCommonNotifArgs(args); },
+            notif_effectBlocked: async function (args) { console.log('notif_effectBlocked', args); await this.handleCommonNotifArgs(args); },
+            notif_effectAllowed: async function (args) { console.log('notif_effectAllowed', args); await this.handleCommonNotifArgs(args); },
         });
     });

@@ -3,12 +3,14 @@
     "target": "ES2020",
     "module": "ES2022",
     "moduleResolution": "bundler",
-    "strict": false,
+    "strict": true,
+    "noImplicitAny": false,
+    "strictNullChecks": false,
     "lib": ["dom", "esnext"],
     "sourceMap": false,
     "rootDir": ".",
     "noEmit": false,
-    "noEmitOnError": false,
+    "noEmitOnError": true,
     "skipLibCheck": true
   },
   "include": [

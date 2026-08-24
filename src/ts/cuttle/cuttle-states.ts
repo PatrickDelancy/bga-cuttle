@@ -1,9 +1,8 @@
-// @ts-nocheck
 let CuttleStates = {};
 
 {
     class PlayerChooseAction {
-        constructor(game, bga) {
+        constructor(private game: any, private bga: any) {
             this.game = game;
             this.bga = bga;
         }
@@ -60,12 +59,12 @@ let CuttleStates = {};
                 passCount >= 2
                     ? _('Pass (3/3 - Round will end in a tie)')
                     : _('Pass (${count}/3)').replace('${count}', passCount + 1),
-                () => this.game.bgaPerformAction('actPass'), null, null, 'gray');
+                () => this.game.bga.actions.performAction('actPass'), null, null, 'gray');
         }
     }
 
     class PlayerFromStaging {
-        constructor(game, bga) {
+        constructor(private game: any, private bga: any) {
             this.game = game;
             this.bga = bga;
         }
@@ -99,7 +98,7 @@ let CuttleStates = {};
     }
 
     class PlayerForcedDiscard {
-        constructor(game, bga) {
+        constructor(private game: any, private bga: any) {
             this.game = game;
             this.bga = bga;
         }
@@ -139,14 +138,14 @@ let CuttleStates = {};
                     ...result,
                     [`cardId${index > 0 ? index + 1 : ''}`]: card.id
                 }), {});
-                this.game.bgaPerformAction('actPlayDiscard', params);
+                this.game.bga.actions.performAction('actPlayDiscard', params);
             }, null, null, 'blue');
             dojo.addClass('actDiscard-btn', 'disabled');
         }
     }
 
     class PlayersBlockOneOff {
-        constructor(game, bga) {
+        constructor(private game: any, private bga: any) {
             this.game = game;
             this.bga = bga;
         }
@@ -183,11 +182,11 @@ let CuttleStates = {};
             for (const card of handCardsThatCanBlock) {
                 this.game.addActionButton(`actBlockOneOff${card.id}-btn`,
                     dojo.string.substitute(_('Block with ${card_name}'), { card_name: card.name }),
-                    () => this.game.bgaPerformAction('actBlockOneOff', { cardId: card.id }));
+                    () => this.game.bga.actions.performAction('actBlockOneOff', { cardId: card.id }));
             }
             this.game.addActionButton('actAllowOneOff-btn', _('Allow'), () => {
                 this.game.stopActionTimer();
-                this.game.bgaPerformAction('actAllowOneOff');
+                this.game.bga.actions.performAction('actAllowOneOff');
             }, null, null, 'gray');
 
             if (handCardsThatCanBlock.length == 0) {
@@ -199,7 +198,7 @@ let CuttleStates = {};
     }
 
     class ChooseCardAction {
-        constructor(game, bga) {
+        constructor(private game: any, private bga: any) {
             this.game = game;
             this.bga = bga;
         }
@@ -217,7 +216,7 @@ let CuttleStates = {};
     }
 
     class ConfirmScuttle {
-        constructor(game, bga) {
+        constructor(private game: any, private bga: any) {
             this.game = game;
             this.bga = bga;
         }
@@ -233,7 +232,7 @@ let CuttleStates = {};
     }
 
     class ConfirmEffect {
-        constructor(game, bga, stateName) {
+        constructor(private game: any, private bga: any, private stateName: any) {
             this.game = game;
             this.bga = bga;
             this.stateName = stateName;
@@ -253,3 +252,5 @@ let CuttleStates = {};
 }
 
 define('modules/js/cuttle/cuttle-states', { CuttleStates });
+
+export {};

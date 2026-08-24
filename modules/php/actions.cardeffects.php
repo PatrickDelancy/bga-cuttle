@@ -393,6 +393,7 @@ trait ActionCardEffectsTrait
         $moveToPlayer = [];
         $attachedCardIds = $this->dbGetAttachedCardIds($targetCard['id']);
         $this->dbSetCardPlayMeta($card['id'], ['fromPlayerId' => $targetCard['location_arg']]);
+        $card['previous_owner_id'] = (int)$targetCard['location_arg'];
 
         if (count($attachedCardIds) > 0) {
             $newParentId = $attachedCardIds[count($attachedCardIds) - 1];

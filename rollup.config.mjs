@@ -1,8 +1,22 @@
 import typescript from '@rollup/plugin-typescript';
+import fs from 'node:fs';
+
+const helperOutputFiles = [
+  'modules/js/cuttle/cuttle-cards.js',
+  'modules/js/cuttle/cuttle-players.js',
+  'modules/js/cuttle/cuttle-rules.js',
+  'modules/js/cuttle/cuttle-states.js',
+];
 
 function combineGameModules() {
   return {
     name: 'combine-game-modules',
+    buildStart() {
+      for (const file of helperOutputFiles) {
+        if (fs.existsSync(file))
+          fs.rmSync(file);
+      }
+    },
     generateBundle(_options, bundle) {
       const mainChunk = Object.values(bundle).find(
         (item) => item.type === 'chunk' && item.name === 'cuttle'
@@ -15,6 +29,8 @@ function combineGameModules() {
         throw new Error('Expected the main game chunk and four helper chunks');
 
       mainChunk.code = helperChunks.map((chunk) => chunk.code).join('\n') + mainChunk.code;
+      for (const chunk of helperChunks)
+        delete bundle[chunk.fileName];
     },
   };
 }

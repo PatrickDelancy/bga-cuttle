@@ -1,4 +1,3 @@
-// @ts-nocheck
 let CuttleCards = {
     card_data: {},
     card_names: {},
@@ -404,7 +403,6 @@ define('modules/js/cuttle/cuttle-cards', {
     CuttleCards: CuttleCards
 });
 
-// @ts-nocheck
 let CuttlePlayers = {
     myId: 0,
     players: {},
@@ -454,7 +452,6 @@ define('modules/js/cuttle/cuttle-players', {
     CuttlePlayers: CuttlePlayers
 });
 
-// @ts-nocheck
 let CuttleRules = {
     rulesSetName: null,
     winningScore: 0,
@@ -485,11 +482,12 @@ define('modules/js/cuttle/cuttle-rules', {
     CuttleRules: CuttleRules
 });
 
-// @ts-nocheck
 let CuttleStates = {};
 {
     class PlayerChooseAction {
         constructor(game, bga) {
+            this.game = game;
+            this.bga = bga;
             this.game = game;
             this.bga = bga;
         }
@@ -531,11 +529,13 @@ let CuttleStates = {};
             const passCount = stateArgs.passCount || 0;
             this.game.addActionButton('actPass-btn', passCount >= 2
                 ? _('Pass (3/3 - Round will end in a tie)')
-                : _('Pass (${count}/3)').replace('${count}', passCount + 1), () => this.game.bgaPerformAction('actPass'), null, null, 'gray');
+                : _('Pass (${count}/3)').replace('${count}', passCount + 1), () => this.game.bga.actions.performAction('actPass'), null, null, 'gray');
         }
     }
     class PlayerFromStaging {
         constructor(game, bga) {
+            this.game = game;
+            this.bga = bga;
             this.game = game;
             this.bga = bga;
         }
@@ -562,6 +562,8 @@ let CuttleStates = {};
     }
     class PlayerForcedDiscard {
         constructor(game, bga) {
+            this.game = game;
+            this.bga = bga;
             this.game = game;
             this.bga = bga;
         }
@@ -596,13 +598,15 @@ let CuttleStates = {};
                     ...result,
                     [`cardId${index > 0 ? index + 1 : ''}`]: card.id
                 }), {});
-                this.game.bgaPerformAction('actPlayDiscard', params);
+                this.game.bga.actions.performAction('actPlayDiscard', params);
             }, null, null, 'blue');
             dojo.addClass('actDiscard-btn', 'disabled');
         }
     }
     class PlayersBlockOneOff {
         constructor(game, bga) {
+            this.game = game;
+            this.bga = bga;
             this.game = game;
             this.bga = bga;
         }
@@ -628,11 +632,11 @@ let CuttleStates = {};
                 .getCards()
                 .filter(card => card.type == 2 && !blockableActions.find(action => action.cardId == card.id));
             for (const card of handCardsThatCanBlock) {
-                this.game.addActionButton(`actBlockOneOff${card.id}-btn`, dojo.string.substitute(_('Block with ${card_name}'), { card_name: card.name }), () => this.game.bgaPerformAction('actBlockOneOff', { cardId: card.id }));
+                this.game.addActionButton(`actBlockOneOff${card.id}-btn`, dojo.string.substitute(_('Block with ${card_name}'), { card_name: card.name }), () => this.game.bga.actions.performAction('actBlockOneOff', { cardId: card.id }));
             }
             this.game.addActionButton('actAllowOneOff-btn', _('Allow'), () => {
                 this.game.stopActionTimer();
-                this.game.bgaPerformAction('actAllowOneOff');
+                this.game.bga.actions.performAction('actAllowOneOff');
             }, null, null, 'gray');
             if (handCardsThatCanBlock.length == 0) {
                 this.game.statusBar.setTitle(_('${you} do not have any 2\'s to block this effect'), {});
@@ -643,6 +647,8 @@ let CuttleStates = {};
     }
     class ChooseCardAction {
         constructor(game, bga) {
+            this.game = game;
+            this.bga = bga;
             this.game = game;
             this.bga = bga;
         }
@@ -660,6 +666,8 @@ let CuttleStates = {};
         constructor(game, bga) {
             this.game = game;
             this.bga = bga;
+            this.game = game;
+            this.bga = bga;
         }
         onEnteringState(args, isCurrentPlayerActive) {
             if (isCurrentPlayerActive !== false)
@@ -671,6 +679,9 @@ let CuttleStates = {};
     }
     class ConfirmEffect {
         constructor(game, bga, stateName) {
+            this.game = game;
+            this.bga = bga;
+            this.stateName = stateName;
             this.game = game;
             this.bga = bga;
             this.stateName = stateName;
@@ -686,7 +697,7 @@ let CuttleStates = {};
     CuttleStates = { PlayerChooseAction, PlayerFromStaging, PlayerForcedDiscard, PlayersBlockOneOff, ChooseCardAction, ConfirmScuttle, ConfirmEffect };
 }
 define('modules/js/cuttle/cuttle-states', { CuttleStates });
-// @ts-nocheck
+"use strict";
 /**
  *------
  * BGA framework: Gregory Isabelli & Emmanuel Colin & BoardGameArena
@@ -729,6 +740,22 @@ define([
             this.bga.states.register('client_confirmScuttle_playerFromStaging', new CuttleStates.ConfirmScuttle(this, this.bga));
             this.bga.states.register('client_confirmEffect_playerChooseAction', new CuttleStates.ConfirmEffect(this, this.bga, 'client_confirmEffect_playerChooseAction'));
             this.bga.states.register('client_confirmEffect_playerFromStaging', new CuttleStates.ConfirmEffect(this, this.bga, 'client_confirmEffect_playerFromStaging'));
+        },
+        addActionButton: function (id, label, method, destination, blinking, color) {
+            const colors = { blue: 'primary', gray: 'secondary', red: 'alert' };
+            const options = {
+                id,
+                color: colors[color] || 'primary',
+                disabled: typeof method != 'function',
+            };
+            if (blinking)
+                options.classes = 'blinking';
+            if (destination) {
+                const destinationElement = document.getElementById(destination);
+                if (destinationElement)
+                    options.destination = destinationElement;
+            }
+            return this.bga.statusBar.addActionButton(label, typeof method == 'function' ? method : () => { }, options);
         },
         /*
             setup:
@@ -1248,12 +1275,9 @@ define([
                 return;
             }
             const targetCard = interaction.targetCard;
-            // card 2 removes the topmost stacked card; show who gets the rest of the stack back
-            if (interaction.card.type == 2 && targetCard.previous_owner_id != null)
-                this.showScrapReturnPreview(targetCard.previous_owner_id);
             CuttleCards.manager.getCardElement(targetCard).appendChild(targetCommands);
             this.addActionButton('actConfirmEffectTarget', _(interaction.cardData.effect_target_confirm_text || 'Confirm'), () => {
-                this.bgaPerformAction('actPlayCardEffect', {
+                this.bga.actions.performAction('actPlayCardEffect', {
                     cardId: interaction.card.id,
                     targetCardId: targetCard.id
                 })?.then(() => {
@@ -1261,6 +1285,9 @@ define([
                         this.hideDiscardPile();
                 });
             }, 'cardTargetCommands', false, 'blue');
+            // Card 2 removes the topmost stacked card; show who gets the rest of the stack back.
+            if (interaction.card.type == 2 && targetCard.previous_owner_id != null)
+                this.showScrapReturnPreview(targetCard.previous_owner_id);
         },
         clearSelectablePlayerHeaders() {
             document.querySelectorAll('.playertableheader.selectable').forEach(playerHeaderEl => {
@@ -1288,7 +1315,7 @@ define([
                 if (!playerHeaderEl)
                     continue;
                 playerHeaderEl.classList.add('selectable');
-                playerHeaderEl.onclick = () => this.bgaPerformAction('actPlayCardEffect', {
+                playerHeaderEl.onclick = () => this.bga.actions.performAction('actPlayCardEffect', {
                     cardId: interaction.card.id,
                     targetPlayerId
                 });
@@ -1356,7 +1383,7 @@ define([
             }
             this._actionTimerLabel = button.innerHTML;
             this._actionTimerSeconds = time;
-            this._actionTimerFunction = ((force = false) => {
+            this._actionTimerFunction = (async (force = false) => {
                 if (!force && this._actionTimerId == null)
                     return;
                 var button = document.getElementById(buttonId);
@@ -1365,7 +1392,9 @@ define([
                 }
                 else if (this._actionTimerSeconds-- > 1) {
                     button.innerHTML = this._actionTimerLabel + ' (' + this._actionTimerSeconds + ')';
-                    this._actionTimerId = window.setTimeout(this._actionTimerFunction, 1000);
+                    this._actionTimerId = true;
+                    await this.bga.gameui.wait(1000);
+                    this._actionTimerFunction();
                 }
                 else {
                     button.click();
@@ -1374,10 +1403,7 @@ define([
             this._actionTimerFunction(true);
         },
         stopActionTimer() {
-            if (this._actionTimerId != null) {
-                window.clearTimeout(this._actionTimerId);
-                delete this._actionTimerId;
-            }
+            delete this._actionTimerId;
         },
         ///////////////////////////////////////////////////
         //// Player's action
@@ -1393,7 +1419,7 @@ define([
         */
         onDrawPileClick: function () {
             console.log('onDrawPileClick');
-            this.bgaPerformAction("actDrawCard", {});
+            this.bga.actions.performAction("actDrawCard");
         },
         examineDiscardPile: async function () {
             if (document.getElementById('discardViewWrapper').classList.contains('show'))
@@ -1413,10 +1439,10 @@ define([
             document.getElementById('discardViewWrapper').classList.remove('show');
         },
         discardCard: function (card) {
-            this.bgaPerformAction("actPlayDiscard", { cardId: card.id })?.then(() => { });
+            this.bga.actions.performAction("actPlayDiscard", { cardId: card.id });
         },
         playCardForPoints: function (card) {
-            this.bgaPerformAction("actPlayCardPoints", { cardId: card.id })?.then(() => { });
+            this.bga.actions.performAction("actPlayCardPoints", { cardId: card.id });
         },
         playCardForScuttle: function (card) {
             CuttleCards.disableAllSelectionModes();
@@ -1455,7 +1481,7 @@ define([
                         }
                         let selectedTargetCard = selection[0];
                         CuttleCards.manager.getCardElement(selectedTargetCard).appendChild(cardCommandsDiv);
-                        this.addActionButton('actConfirmScuttleTarget', _('Scuttle this card'), () => { this.bgaPerformAction("actPlayCardScuttle", { cardId: card.id, targetCardId: selectedTargetCard.id }).then(() => { }); }, 'cardTargetCommands', false, 'blue');
+                        this.addActionButton('actConfirmScuttleTarget', _('Scuttle this card'), () => this.bga.actions.performAction("actPlayCardScuttle", { cardId: card.id, targetCardId: selectedTargetCard.id }), 'cardTargetCommands', false, 'blue');
                     };
                 }
             }
@@ -1464,7 +1490,7 @@ define([
             if (!card)
                 return;
             if (!card.targets) {
-                this.bgaPerformAction("actPlayCardEffect", { cardId: card.id })?.then(() => { });
+                this.bga.actions.performAction("actPlayCardEffect", { cardId: card.id });
                 return;
             }
             if (card.targets.discardPile) {
@@ -1492,7 +1518,7 @@ define([
             }
             else if (Array.isArray(card.targets.players)) {
                 if (card.targets.players.length == 1) {
-                    this.bgaPerformAction("actPlayCardEffect", { cardId: card.id, targetPlayerId: card.targets.players[0] })?.then(() => { });
+                    this.bga.actions.performAction("actPlayCardEffect", { cardId: card.id, targetPlayerId: card.targets.players[0] });
                 }
                 else {
                     CuttleCards.disableAllSelectionModes();
@@ -1638,7 +1664,7 @@ define([
                             }
                             let selectedTargetCard = selection[0];
                             CuttleCards.manager.getCardElement(selectedTargetCard).appendChild(cardCommandsDiv);
-                            this.addActionButton('actConfirmEffectTarget', _(cardData?.effect_target_confirm_text || 'Confirm'), () => { this.bgaPerformAction("actPlayCardEffect", { cardId: card.id, targetCardId: selectedTargetCard.id })?.then(() => { }); }, 'cardTargetCommands', false, 'blue');
+                            this.addActionButton('actConfirmEffectTarget', _(cardData?.effect_target_confirm_text || 'Confirm'), () => this.bga.actions.performAction("actPlayCardEffect", { cardId: card.id, targetCardId: selectedTargetCard.id }), 'cardTargetCommands', false, 'blue');
                         };
                     }
                 }
@@ -1709,11 +1735,10 @@ define([
         },
         setupNotifications: function () {
             console.log('notifications subscriptions setup');
-            dojo.subscribe('endRound', this, 'notify_endRound');
-            this.notifqueue.setSynchronous('endRound', 3000);
-            this.bgaSetupPromiseNotifications();
-            this.notifqueue.setIgnoreNotificationCheck('cardDrawn', (notif) => (notif.args.playerId == CuttlePlayers.myId));
-            this.notifqueue.setIgnoreNotificationCheck('revealHand', (notif) => (notif.args.playerId == CuttlePlayers.myId));
+            this.bga.gameui.notifqueue.setSynchronous('endRound', 3000);
+            this.bga.notifications.setupPromiseNotifications();
+            this.bga.gameui.notifqueue.setIgnoreNotificationCheck('cardDrawn', (notif) => (notif.args.playerId == CuttlePlayers.myId));
+            this.bga.gameui.notifqueue.setIgnoreNotificationCheck('revealHand', (notif) => (notif.args.playerId == CuttlePlayers.myId));
         },
         handleCommonNotifArgs: async function (args) {
             if (!args)
@@ -1834,9 +1859,8 @@ define([
             let deck = await CuttleCards.resetDeck();
             await deck.shuffle();
         },
-        notify_endRound: async function (args) {
-            console.log('notif_endRound', args.args, this.notifqueue);
-            //this.notifqueue.setSynchronousDuration(5000);
+        notif_endRound: async function (args) {
+            console.log('notif_endRound', args.args, this.bga.gameui.notifqueue);
             await this.handleCommonNotifArgs(args.args);
         },
         notif_passed: async function (args) { console.log('notif_passed', args); await this.handleCommonNotifArgs(args); },
@@ -1846,7 +1870,7 @@ define([
             if (args.moveToHand) {
                 await CuttleCards.getCardStock('staging').addCards(args.moveToHand);
             }
-            await new Promise(resolve => setTimeout(resolve, 1500));
+            await this.bga.gameui.wait(1500);
             await this.handleCommonNotifArgs(args);
         },
         notif_cardDrawnSelf: async function (args) { console.log('notif_cardDrawnSelf', args); await this.handleCommonNotifArgs(args); },

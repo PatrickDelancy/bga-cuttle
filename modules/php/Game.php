@@ -239,7 +239,7 @@ class Game extends \Bga\GameFramework\Table
      * - when the game starts
      * - when a player refreshes the game page (F5)
      */
-    protected function getAllDatas(): array
+    protected function getAllDatas(int $currentPlayerId): array
     {
         $result = [];
 
@@ -253,7 +253,7 @@ class Game extends \Bga\GameFramework\Table
         $result['winning_score'] = $this->getGameStateValue(K_WINNING_SCORE);
         $result['current_round'] = $this->globals->get(K_ROUND_NUMBER);
 
-        $current_player_id = (int) $this->getCurrentPlayerId();
+        $current_player_id = $currentPlayerId;
         $result['current_player_id'] = $current_player_id;
         $result['dealer_id'] = $this->globals->get(K_DEALER_ID);
 
@@ -317,8 +317,8 @@ class Game extends \Bga\GameFramework\Table
                 $player_id,
                 array_shift($default_colors),
                 $player["player_canal"],
-                addslashes($player["player_name"]),
-                addslashes($player["player_avatar"]),
+                $this->escapeStringForDB($player["player_name"]),
+                $this->escapeStringForDB($player["player_avatar"]),
             ]);
         }
 

@@ -10,3 +10,7 @@ declare const CuttleCards: any;
 declare const CuttlePlayers: any;
 declare const CuttleRules: any;
 declare const CuttleStates: any;
+
+interface Window {
+	gameui: any;
+}

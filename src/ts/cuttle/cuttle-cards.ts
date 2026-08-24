@@ -1,11 +1,10 @@
-// @ts-nocheck
-let CuttleCards = {
-    card_data: {},
+let CuttleCards: any = {
+    card_data: {} as any,
     card_names: {},
     rules_set: 0,
 
     manager: null,
-    stocks: {},
+    stocks: {} as any,
 
     setup: function (gamedatas) {
         this.card_data = gamedatas.card_data;
@@ -14,7 +13,7 @@ let CuttleCards = {
     },
     getCardData: function (card = null) {
         if (card == null)
-            return Object.values(this.card_data)
+            return Object.values(this.card_data as Record<string, any>)
                 .filter(d => CuttleRules.useJokers || d.type != 15)
                 .map(d => this.getCardData(d));
 
@@ -158,10 +157,10 @@ let CuttleCards = {
         let playerHeaderEls = document.querySelectorAll(`.playertableheader.selectable`);
         Array.from(playerHeaderEls).forEach(playerHeaderEl => {
             playerHeaderEl.classList.toggle('selectable', false);
-            playerHeaderEl.onclick = null;
+            (playerHeaderEl as HTMLElement).onclick = null;
         });
 
-        Object.values(this.stocks).forEach(stock => {
+        Object.values(this.stocks as Record<string, any>).forEach(stock => {
             stock.onSelectionChange = null;
             stock.unselectAll();
             stock.setSelectionMode('none');
@@ -177,7 +176,7 @@ let CuttleCards = {
 
         const deck = this.getCardStock('deck');
         this.disableAllSelectionModes();
-        Object.values(this.stocks).forEach(stock => {
+        Object.values(this.stocks as Record<string, any>).forEach(stock => {
             stock.getCards().slice().forEach(card => this.manager.removeCard(card));
         });
         await deck.setCardNumber(52);
@@ -215,8 +214,8 @@ let CuttleCards = {
     },
     updateCardPlayability: function (card) {
         let currentPlayerId = CuttlePlayers.myId;
-        let playability = {};
-        let targets = null;
+        let playability: any = {};
+        let targets: any = null;
 
         // cannot play a card on the turn after it was returned to your hand
         if (CuttlePlayers.getReturnedCardId(currentPlayerId) == card.id) {
@@ -426,6 +425,8 @@ let CuttleCards = {
         return updatedCard;
     },
 };
+
+export {};
 
 define('modules/js/cuttle/cuttle-cards', {
     CuttleCards: CuttleCards

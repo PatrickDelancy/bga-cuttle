@@ -1,6 +1,5 @@
-// @ts-nocheck
 
-let CuttleRules = {
+let CuttleRules: any = {
 
     rulesSetName: null,
     winningScore: 0,
@@ -30,6 +29,8 @@ let CuttleRules = {
         this.nineTargetAny = gamedatas.globals['9_TARGET_ANY'];
     }
 };
+
+export {};
 
 define('modules/js/cuttle/cuttle-rules', {
     CuttleRules: CuttleRules

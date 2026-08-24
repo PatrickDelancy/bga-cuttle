@@ -1,6 +1,5 @@
 
-// @ts-nocheck
-let CuttlePlayers = {
+let CuttlePlayers: any = {
     myId: 0,
     players: {},
     playerOrder: [],
@@ -46,6 +45,8 @@ let CuttlePlayers = {
         return CuttleCards.getCardStock('effects', playerId)?.getCards().find(c => c.type == 8) != null;
     }
 };
+
+export {};
 
 define('modules/js/cuttle/cuttle-players', {
     CuttlePlayers: CuttlePlayers

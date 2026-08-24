@@ -14,11 +14,11 @@ trait ActionTrait
 
         $handLimit = $this->globals->get(RULE_HAND_LIMIT);
         if ($handLimit > 0 &&  $this->cards->countCardsInLocation('hand', $activePlayerId) >= $handLimit)
-            throw new \BgaUserException(self::_('You are already at the hand limit and cannot draw more cards'));
+            throw new \BgaUserException(clienttranslate('You are already at the hand limit and cannot draw more cards'));
 
         $drawnCard = $this->getCard($this->cards->pickCard('deck', $activePlayerId));
         if ($drawnCard == null)
-            throw new \BgaUserException(self::_('Draw pile is empty. Choose a different action.'));
+            throw new \BgaUserException(clienttranslate('Draw pile is empty. Choose a different action.'));
 
         $this->incStat(1, "drawn_from_deck", $activePlayerId);
         $this->notifyAllPlayers("cardDrawn", clienttranslate('${player_name} adds ${card_count} card(s) to their hand'), [
@@ -80,7 +80,7 @@ trait ActionTrait
         $this->notifyAllPlayers("cardPlayed", clienttranslate('${player_name} discards ${card_names}'), [
             "playerId" => $activePlayerId,
             "player_name" => $this->getActivePlayerName(),
-            "card_names" => implode(', ', array_map(fn($c) => self::_($c['name']), $cards)),
+            "card_names" => implode(', ', array_map(fn($c) => clienttranslate($c['name']), $cards)),
 
             "moveToDiscard" => $cards
         ]);
@@ -95,26 +95,26 @@ trait ActionTrait
 
         $card = $this->getCard($this->cards->getCard($cardId));
         if ($card == null)
-            throw new \BgaUserException(self::_('Unknown card id'));
+            throw new \BgaUserException(clienttranslate('Unknown card id'));
         if ($card['location'] != 'hand' && $card['location_arg'] != $activePlayerId && $card['location'] != 'staging')
-            throw new \BgaUserException(self::_('This card is not in your hand'));
+            throw new \BgaUserException(clienttranslate('This card is not in your hand'));
         if ($card['points'] == 0)
-            throw new \BgaUserException(self::_('This card is not a points card'));
+            throw new \BgaUserException(clienttranslate('This card is not a points card'));
 
         $targetCard = $this->getCard($this->cards->getCard($targetCardId));
         if ($targetCard == null)
-            throw new \BgaUserException(self::_('Unknown target card id'));
+            throw new \BgaUserException(clienttranslate('Unknown target card id'));
         if ($targetCard['location'] != 'points')
-            throw new \BgaUserException(self::_('Target card is not an active point card'));
+            throw new \BgaUserException(clienttranslate('Target card is not an active point card'));
         if ($targetCard['points'] == 0)
-            throw new \BgaUserException(self::_('This card is not a points card'));
+            throw new \BgaUserException(clienttranslate('This card is not a points card'));
 
         $returnedCardId = $this->dbGetPlayerReturnedCardId($activePlayerId);
         if ($returnedCardId == $card['id'])
-            throw new \BgaUserException(self::_('You cannot play a card on the round it was returned to your hand'));
+            throw new \BgaUserException(clienttranslate('You cannot play a card on the round it was returned to your hand'));
 
         if ($card['strength'] < $targetCard['strength']) {
-            throw new \BgaUserException(self::_('Target card must be lower value than the one you are playing'));
+            throw new \BgaUserException(clienttranslate('Target card must be lower value than the one you are playing'));
         }
 
         return [
@@ -166,15 +166,15 @@ trait ActionTrait
 
         $card = $this->getCard($this->cards->getCard($cardId));
         if ($card == null)
-            throw new \BgaUserException(self::_('Unknown card id'));
+            throw new \BgaUserException(clienttranslate('Unknown card id'));
         if ($card['location'] != 'hand' && $card['location_arg'] != $activePlayerId && $card['location'] != 'staging')
-            throw new \BgaUserException(self::_('This card is not in your hand'));
+            throw new \BgaUserException(clienttranslate('This card is not in your hand'));
         if ($card['points'] == 0)
-            throw new \BgaUserException(self::_('This card is not a points card'));
+            throw new \BgaUserException(clienttranslate('This card is not a points card'));
 
         $returnedCardId = $this->dbGetPlayerReturnedCardId($activePlayerId);
         if ($returnedCardId == $card['id'])
-            throw new \BgaUserException(self::_('You cannot play a card on the round it was returned to your hand'));
+            throw new \BgaUserException(clienttranslate('You cannot play a card on the round it was returned to your hand'));
 
         return [
             'activePlayerId' => $activePlayerId,
@@ -223,60 +223,60 @@ trait ActionTrait
         $card = $this->getCard($this->cards->getCard($cardId));
 
         if ($card == null)
-            throw new \BgaUserException(self::_('Unknown card id'));
+            throw new \BgaUserException(clienttranslate('Unknown card id'));
 
         $returnedCardId = $this->dbGetPlayerReturnedCardId($activePlayerId);
         if ($returnedCardId == $card['id'])
-            throw new \BgaUserException(self::_('You cannot play a card on the round it was returned to your hand'));
+            throw new \BgaUserException(clienttranslate('You cannot play a card on the round it was returned to your hand'));
 
         if ($card['location'] != 'hand' && $card['location_arg'] != $activePlayerId && $card['location'] != 'staging')
-            throw new \BgaUserException(self::_('This card is not in your hand'));
+            throw new \BgaUserException(clienttranslate('This card is not in your hand'));
         if ($card['effect_type'] == null)
-            throw new \BgaUserException(self::_('This card has no playable effect'));
+            throw new \BgaUserException(clienttranslate('This card has no playable effect'));
 
         $targetCard = null;
         if ($targetCardId != null) {
             $targetCard = $this->getCard($this->cards->getCard($targetCardId));
             if ($targetCard['shieldable'] && $this->dbGetPlayerShield($targetCard['location_arg']) && $card['blockable_by_shield'])
-                throw new \BgaUserException(self::_('Target card is protected from this effect'));
+                throw new \BgaUserException(clienttranslate('Target card is protected from this effect'));
         }
 
         switch ($card['type']) {
             case 2:
                 if ($targetCard == null)
-                    throw new \BgaUserException(self::_('You must select an active permanent effect to scrap'));
+                    throw new \BgaUserException(clienttranslate('You must select an active permanent effect to scrap'));
                 break;
             case 3:
                 $handLimit = $this->globals->get(RULE_HAND_LIMIT);
                 if ($handLimit > 0 &&  $this->cards->countCardsInLocation('hand', $activePlayerId) > $handLimit)
-                    throw new \BgaUserException(self::_('You are already at the hand limit and cannot draw more cards'));
+                    throw new \BgaUserException(clienttranslate('You are already at the hand limit and cannot draw more cards'));
 
                 if ($targetCard == null)
-                    throw new \BgaUserException(self::_('You must select a card to add to your hand'));
+                    throw new \BgaUserException(clienttranslate('You must select a card to add to your hand'));
                 if ($targetCard == null || $targetCard['location'] != 'discard')
-                    throw new \BgaUserException(self::_('Target card must come from the discard pile'));
+                    throw new \BgaUserException(clienttranslate('Target card must come from the discard pile'));
                 break;
             case 4:
                 if ($targetPlayerId == null)
-                    throw new \BgaUserException(self::_('Target player required'));
+                    throw new \BgaUserException(clienttranslate('Target player required'));
                 break;
             case 5:
                 if ($targetCard == null) {
                     $cardsInHand = count(array_filter($this->cards->getCardsInLocation('hand', $activePlayerId), fn($c) => $c['id'] != $cardId));
 
                     if ($cardsInHand > 0 && $this->globals->get(RULE_5_DISCARD_TO_DRAW))
-                        throw new \BgaUserException(self::_('You must select a card to discard'));
+                        throw new \BgaUserException(clienttranslate('You must select a card to discard'));
                 } else if ($targetCard['location'] != 'hand' || $targetCard['location_arg'] != $activePlayerId) {
-                    throw new \BgaUserException(self::_('The card to discard is not in your hand'));
+                    throw new \BgaUserException(clienttranslate('The card to discard is not in your hand'));
                 }
                 break;
             case 9:
                 if ($targetCard == null)
-                    throw new \BgaUserException(self::_('You must select an active card'));
+                    throw new \BgaUserException(clienttranslate('You must select an active card'));
                 break;
             case 11:
                 if ($targetCard == null || $targetCard['points'] <= 0 || $targetCard['location'] != 'points')
-                    throw new \BgaUserException(self::_('Target card must be an active point card'));
+                    throw new \BgaUserException(clienttranslate('Target card must be an active point card'));
                 break;
             case 1:
             case 6:
@@ -354,11 +354,11 @@ trait ActionTrait
         $card = $this->getCard($this->cards->getCard($cardId));
 
         if ($card == null)
-            throw new \BgaUserException(self::_('Unknown card id'));
+            throw new \BgaUserException(clienttranslate('Unknown card id'));
         if ($card['location'] != 'hand' && $card['location_arg'] != $activePlayerId)
-            throw new \BgaUserException(self::_('This card is not in your hand'));
+            throw new \BgaUserException(clienttranslate('This card is not in your hand'));
         if ($card['type'] != 2)
-            throw new \BgaUserException(self::_('This card cannot be used to block the pending action'));
+            throw new \BgaUserException(clienttranslate('This card cannot be used to block the pending action'));
 
         $blockableActionQueue = $this->globals->get('blockable_action_queue');
         $blockableActionQueue[] = ['activePlayerId' => $activePlayerId, 'cardId' => $cardId];

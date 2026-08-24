@@ -54,7 +54,7 @@ trait ActionCardEffectsTrait
                 break;
 
             default:
-                throw new \BgaUserException(self::_('Unrecognized or unsupported card type'));
+                throw new \BgaUserException(clienttranslate('Unrecognized or unsupported card type'));
                 break;
         }
         $this->globals->set(K_PASS_COUNT, 0);
@@ -173,7 +173,7 @@ trait ActionCardEffectsTrait
                 "playerId" => $activePlayerId,
                 "player_name" => $this->getPlayerNameById($activePlayerId),
                 "card_name" => $card['name'],
-                "discarded_card_names" => implode(', ', array_map(fn($c) => self::_($c['name']), $cardsToDiscard)),
+                "discarded_card_names" => implode(', ', array_map(fn($c) => clienttranslate($c['name']), $cardsToDiscard)),
                 "target_player_name" => $this->getPlayerNameById($targetPlayerId),
                 "i18n" => ['card_name'],
 
@@ -229,7 +229,7 @@ trait ActionCardEffectsTrait
                 clienttranslate('${card_names} are added to your hand'),
                 array_merge_recursive($commonArgs, $notifArgs, [
                     "playerId" => $activePlayerId,
-                    "card_names" => implode(', ', array_map(fn($c) => self::_($c['name']), $drawnCards)),
+                    "card_names" => implode(', ', array_map(fn($c) => clienttranslate($c['name']), $drawnCards)),
 
                     "drawToHand" => $drawnCards,
                     "moveToDiscard" => array_filter([$card, $targetCard]),
@@ -307,7 +307,7 @@ trait ActionCardEffectsTrait
                 "playerId" => $activePlayerId,
                 "player_name" => $this->getActivePlayerName(),
                 "card_name" => $card['name'],
-                "card_names" => implode(', ', array_map(fn($c) => self::_($c['name']), $pickedCards)),
+                "card_names" => implode(', ', array_map(fn($c) => clienttranslate($c['name']), $pickedCards)),
                 "i18n" => ['card_name'],
 
                 "drawToStaging" => $pickedCards,

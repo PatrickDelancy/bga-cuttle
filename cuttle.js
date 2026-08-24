@@ -270,8 +270,8 @@ define([
                             ? Object.values(results)
                             : [];
                     for (let result of resultList) {
-                        if (result?.id != null && this.scoreCtrl[result.id])
-                            this.scoreCtrl[result.id].setValue(parseInt(result.score));
+                        if (result?.id != null)
+                            this.bga.playerPanels.getScoreCounter(result.id).setValue(parseInt(result.score));
                     }
                     return;
                 }
@@ -1246,7 +1246,7 @@ define([
 
                 if (args.playerScores)
                     for (let $playerId in args.playerScores)
-                        this.scoreCtrl[$playerId].setValue(parseInt(args.playerScores[$playerId]));
+                        this.bga.playerPanels.getScoreCounter($playerId).setValue(parseInt(args.playerScores[$playerId]));
                 if (args.playerPoints)
                     for (let $playerId in args.playerPoints)
                         this.onPlayerPointsChanged($playerId, args.playerPoints[$playerId]);

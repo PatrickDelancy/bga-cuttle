@@ -20,7 +20,6 @@ declare(strict_types=1);
 
 namespace Bga\Games\cuttle;
 
-require_once(APP_GAMEMODULE_PATH . "module/table/table.game.php");
 require_once('constants.inc.php');
 require_once('utils.php');
 require_once('objects/card.php');
@@ -31,7 +30,7 @@ require_once('cards.php');
 require_once('args.php');
 require_once('notifArgs.php');
 
-class Game extends \Table
+class Game extends \Bga\GameFramework\Table
 {
     use UtilsTrait;
     use StateTrait;
@@ -66,8 +65,7 @@ class Game extends \Table
 
         // TODO: in 4-player mode, when playing J or Joker, choose which player gets the point card stack
 
-        $this->cards = $this->getNew("module.common.deck");
-        $this->cards->init("card");
+        $this->cards = $this->bga->deckFactory->createDeck('card');
     }
 
     /**
@@ -202,16 +200,6 @@ class Game extends \Table
         }
 
         return $result;
-    }
-
-    /**
-     * Returns the game name.
-     *
-     * IMPORTANT: Please do not modify.
-     */
-    protected function getGameName()
-    {
-        return "cuttle";
     }
 
     /**

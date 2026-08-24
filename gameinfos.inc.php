@@ -39,6 +39,8 @@ $gameinfos = [
     // Enable undo savepoint support
     'db_undo_support' => false,
 
+    'exception_on_warning' => true,
+
     // Estimated game duration, in minutes (used only for the launch, afterward the real duration is computed)
     'estimated_duration' => 5,
 
@@ -65,9 +67,6 @@ $gameinfos = [
 
     // Allow to rank solo games for games where it's the only available mode (ex: Orchard). Should be left to false for games where solo mode exists in addition to multiple players mode.
     'solo_mode_ranked' => false,
-
-    // Game is "beta". A game MUST set is_beta=1 when published on BGA for the first time, and must remains like this until all bugs are fixed.
-    'is_beta' => 1,
 
     // Is this game cooperative (all players wins together or loose together)
     'is_coop' => 0,

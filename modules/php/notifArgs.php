@@ -14,7 +14,7 @@ trait NotifArgsTrait
                 $this->notifyAllPlayers("revealHand", clienttranslate('${player_name} reveals ${card_names} to everyone at the table'), [
                     "playerId" => $playerId,
                     "player_name" => $this->getPlayerNameById($playerId),
-                    "card_names" => implode(', ', array_map(fn($c) => self::_($c['name']), $handCards)),
+                    "card_names" => implode(', ', array_map(fn($c) => clienttranslate($c['name']), $handCards)),
                     "i18n" => ['card_names'],
 
                     "playerHands" => [$playerId => $handCards],
@@ -23,7 +23,7 @@ trait NotifArgsTrait
                 $this->notifyPlayer($activePlayerId, "revealHand", clienttranslate('${player_name} reveals ${card_names} to you in their hand'), [
                     "playerId" => $playerId,
                     "player_name" => $this->getPlayerNameById($playerId),
-                    "card_names" => implode(', ', array_map(fn($c) => self::_($c['name']), $handCards)),
+                    "card_names" => implode(', ', array_map(fn($c) => clienttranslate($c['name']), $handCards)),
                     "i18n" => ['card_names'],
 
                     "playerHands" => [$playerId => $handCards],
@@ -38,7 +38,7 @@ trait NotifArgsTrait
             $this->notifyAllPlayers("revealHand", clienttranslate('${player_name} reveals ${card_names} added to their hand'), [
                 "playerId" => $activePlayerId,
                 "player_name" => $this->getPlayerNameById($activePlayerId),
-                "card_names" => implode(', ', array_map(fn($c) => self::_($c['name']), $cards)),
+                "card_names" => implode(', ', array_map(fn($c) => clienttranslate($c['name']), $cards)),
                 "i18n" => ['card_names'],
 
                 "playerHands" => [$activePlayerId => $cards],
@@ -51,7 +51,7 @@ trait NotifArgsTrait
                 $this->notifyPlayer($spyingPlayerId, "revealHand", clienttranslate('${player_name} reveals ${card_names} added to their hand'), [
                     "playerId" => $activePlayerId,
                     "player_name" => $this->getPlayerNameById($activePlayerId),
-                    "card_names" => implode(', ', array_map(fn($c) => self::_($c['name']), $cards)),
+                    "card_names" => implode(', ', array_map(fn($c) => clienttranslate($c['name']), $cards)),
                     "i18n" => ['card_names'],
 
                     "playerHands" => [$activePlayerId => $cards],

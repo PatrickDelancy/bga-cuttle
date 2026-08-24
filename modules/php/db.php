@@ -29,20 +29,15 @@ trait DbTrait
 
     public function dbGetScore($player_id)
     {
-        return $this->getUniqueValueFromDB("SELECT player_score FROM player WHERE player_id = '$player_id'");
+        return $this->bga->playerScore->get((int) $player_id);
     }
     public function dbSetScore($player_id, $score)
     {
-        $this->DbQuery("UPDATE player SET player_score = '$score' WHERE player_id = '$player_id'");
+        $this->bga->playerScore->set((int) $player_id, (int) $score);
     }
     public function dbIncScore($player_id, $inc)
     {
-        $count = $this->dbGetScore($player_id);
-        if ($inc != 0) {
-            $count += $inc;
-            $this->dbSetScore($player_id, $count);
-        }
-        return $count;
+        return $this->bga->playerScore->inc((int) $player_id, (int) $inc);
     }
 
 

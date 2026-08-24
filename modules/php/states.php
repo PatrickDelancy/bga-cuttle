@@ -75,7 +75,7 @@ trait StateTrait
             $this->notifyPlayer($playerId, "cardDrawnSelf", clienttranslate('You start the round with ${card_names} in your hand'), [
                 "playerId" => $playerId,
                 "drawToHand" => $cards,
-                "card_names" => implode(', ', array_map(fn($c) => self::_($c['name']), $cards)),
+                "card_names" => implode(', ', array_map(fn($c) => clienttranslate($c['name']), $cards)),
                 "i18n" => ['card_name'],
             ]);
 

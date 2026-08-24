@@ -24,6 +24,7 @@ define([
     g_gamethemeurl + "modules/js/cuttle/cuttle-rules.js",
     g_gamethemeurl + "modules/js/cuttle/cuttle-players.js",
     g_gamethemeurl + "modules/js/cuttle/cuttle-cards.js",
+    g_gamethemeurl + "modules/js/cuttle/cuttle-states.js",
 ],
     function (dojo, declare, gamegui, counter, BgaAnimations, BgaCards) {
         BgaAnimations = [BgaAnimations, BgaAnimations.BgaAnimations, BgaAnimations.default]
@@ -38,6 +39,15 @@ define([
             constructor: function () {
                 console.log('cuttle constructor');
                 CuttleCards.createCardManager(BgaAnimations, BgaCards);
+                this.bga.states.register('playerChooseAction', new CuttleStates.PlayerChooseAction(this, this.bga));
+                this.bga.states.register('playerFromStaging', new CuttleStates.PlayerFromStaging(this, this.bga));
+                this.bga.states.register('playerForcedDiscard', new CuttleStates.PlayerForcedDiscard(this, this.bga));
+                this.bga.states.register('playersBlockOneOff', new CuttleStates.PlayersBlockOneOff(this, this.bga));
+                this.bga.states.register('client_chooseCardAction', new CuttleStates.ChooseCardAction(this, this.bga));
+                this.bga.states.register('client_confirmScuttle_playerChooseAction', new CuttleStates.ConfirmScuttle(this, this.bga));
+                this.bga.states.register('client_confirmScuttle_playerFromStaging', new CuttleStates.ConfirmScuttle(this, this.bga));
+                this.bga.states.register('client_confirmEffect_playerChooseAction', new CuttleStates.ConfirmEffect(this, this.bga, 'client_confirmEffect_playerChooseAction'));
+                this.bga.states.register('client_confirmEffect_playerFromStaging', new CuttleStates.ConfirmEffect(this, this.bga, 'client_confirmEffect_playerFromStaging'));
             },
 
             /*
@@ -239,8 +249,14 @@ define([
 
                 this.setupNotifications();
                 this.cardStocksReady = true;
-                if (this.gamedatas.gamestate)
+                if (this.gamedatas.gamestate) {
                     this.onEnteringState(this.gamedatas.gamestate.name, this.gamedatas.gamestate);
+                    const stateClass = this.bga.states.getCurrentPlayerStateClass?.();
+                    const stateArgs = this.gamedatas.gamestate.args || {};
+                    const isCurrentPlayerActive = this.isCurrentPlayerActive();
+                    stateClass?.onEnteringState?.(stateArgs, isCurrentPlayerActive);
+                    stateClass?.onUpdateActionButtons?.(stateArgs, isCurrentPlayerActive);
+                }
                 this.updatePageTitle();
 
                 console.log("Ending game setup");
@@ -276,77 +292,6 @@ define([
                     return;
                 }
 
-                switch (stateName) {
-                    case 'client_chooseCardAction':
-                        this.clientCardActionCardId = args?.args?.cardId || this.clientCardActionCardId;
-                        break;
-                    case 'playerChooseAction': {
-                        if (!this.isCurrentPlayerActive() || this.isReadOnly())
-                            return;
-
-                        let playerHand = CuttleCards.getCardStock('hand', CuttlePlayers.myId);
-                        let handCards = playerHand.getCards().map(c => CuttleCards.updateCardPlayability(c));
-                        const deck = CuttleCards.getCardStock('deck');
-
-                        const handLimit = CuttlePlayers.getHandLimit(CuttlePlayers.myId);
-                        if ((handLimit == 0 || handCards.length < handLimit) && deck.getCardNumber() > 0) {
-                            deck.setSelectionMode('single');
-                        }
-                        playerHand.onSelectionChange = this.onSelectionChangeChooseAction.bind(this);
-                        playerHand.setSelectionMode('single',
-                            handCards.filter(c => c.playability.playableForPoints || c.playability.playableForScuttle || c.playability.playableForEffect)
-                        );
-                        break;
-                    }
-                    case 'playerFromStaging': {
-                        if (!this.isCurrentPlayerActive() || this.isReadOnly())
-                            return;
-
-                        let lineCards = CuttleCards.getCardStock('staging').getCards().map(c => CuttleCards.updateCardPlayability(c));
-
-                        let playableCards = lineCards.filter(c => c.playability.playableForPoints ||
-                            c.playability.playableForScuttle ||
-                            c.playability.playableForEffect);
-
-                        if (playableCards.length == 0) {
-                            playableCards = lineCards.map(c => {
-                                c.playability.playableForDiscard = true;
-                                return c;
-                            });
-                        }
-
-                        const staging = CuttleCards.getCardStock('staging');
-                        staging.onSelectionChange = this.onSelectionChangeChooseAction.bind(this);
-                        staging.setSelectionMode('single', playableCards);
-                        break;
-                    }
-                    case 'playerForcedDiscard': {
-                        if (!this.isCurrentPlayerActive() || this.isReadOnly())
-                            return;
-
-                        let playerHand = CuttleCards.getCardStock('hand', CuttlePlayers.myId);
-                        let handSize = playerHand.getCards().length;
-
-                        playerHand.setSelectionMode('multiple');
-                        playerHand.getElement().dataset.selectreason = 'discard';
-                        playerHand.onSelectionChange = (selection, lastchange) => {
-                            if (selection.length >= 2 || selection.length >= handSize) {
-                                playerHand.setSelectableCards(selection);
-                                dojo.removeClass('actDiscard-btn', 'disabled');
-                            } else {
-                                playerHand.setSelectableCards();
-                                dojo.addClass('actDiscard-btn', 'disabled');
-                            }
-                        }
-                        break;
-                    }
-                    case 'playersBlockOneOff': {
-                        break;
-                    }
-                    default: {
-
-                    }
-                }
             },
 
             // onLeavingState: this method is called each time we are leaving a game state.
@@ -360,105 +305,31 @@ define([
                     this.clearSelectablePlayerHeaders();
                     return;
                 }
-                if (stateName == 'playerChooseAction' && this._switchingToCardActionState) {
-                    delete this._switchingToCardActionState;
+                if (this.bga?.states?.getStateClass?.(stateName))
                     return;
-                }
 
-                switch (stateName) {
-                    default:
-                        CuttleCards.disableAllSelectionModes();
-                        break;
-                }
+                CuttleCards.disableAllSelectionModes();
             },
 
             // onUpdateActionButtons: in this method you can manage "action buttons" that are displayed in the
             //                        action status bar (ie: the HTML links in the status bar).
             //        
             onUpdateActionButtons: function (stateName, args) {
+                if (stateName == 'client_confirmEffect_playerChooseAction' || stateName == 'client_confirmEffect_playerFromStaging')
+                    return;
+                this.renderClientEffectButtons(stateName, args);
+            },
+
+            renderClientEffectButtons: function (stateName, args) {
                 console.log('onUpdateActionButtons: ' + stateName, args);
                 if (!this.cardStocksReady)
                     return;
                 if (this.isCurrentPlayerActive()) {
                     switch (stateName) {
                         case 'playerChooseAction':
-                            if (CuttleCards.getCardStock('deck').getCardNumber() > 0) {
-                                CuttleCards.getCardStock('deck').setSelectionMode('single');
-                                this.addActionButton('actDrawCard-btn', _('Draw a card'), () => this.onDrawPileClick());
-
-                                let handLimit = CuttlePlayers.getHandLimit(CuttlePlayers.myId);
-                                if (handLimit > 0) {
-                                    let handSize = CuttleCards.getCardStock('hand', CuttlePlayers.myId).getCards().length;
-                                    if (handSize >= handLimit) {
-                                        dojo.addClass('actDrawCard-btn', 'disabled');
-                                    }
-                                }
-                            } else {
-                                const passCount = args?.passCount || 0;
-                                this.addActionButton('actPass-btn',
-                                    passCount >= 2
-                                        ? _('Pass (3/3 - Round will end in a tie)')
-                                        : _('Pass (${count}/3)').replace('${count}', passCount + 1)
-                                    ,
-                                    () => this.bgaPerformAction("actPass"), null, null, 'gray');
-                            }
-                            break;
                         case 'playerFromStaging':
+                        case 'client_chooseCardAction':
                             break;
-                        case 'client_chooseCardAction': {
-                            const cardId = this.clientCardActionCardId;
-                            const stock = CuttleCards.manager.getCardStock({ id: cardId });
-                            const card = stock?.getCards().find(card => card.id == cardId);
-                            if (!card)
-                                break;
-
-                            const cardCommandsDiv = document.getElementById('cardCommands');
-                            cardCommandsDiv.replaceChildren();
-                            CuttleCards.manager.getCardElement(card).appendChild(cardCommandsDiv);
-
-                            if (card.playability.playableForPoints) {
-                                this.addActionButton('actPointCard',
-                                    dojo.string.substitute(
-                                        _('Play for ${points} Point(s)'),
-                                        { points: CuttleCards.getCardData(card)?.points }
-                                    ),
-                                    () => this.playCardForPoints(card),
-                                    'cardCommands', false, 'blue');
-                            }
-                            if (card.points > 0) {
-                                this.addActionButton('actScuttleCard', _('Scuttle a Point Card'), () => this.playCardForScuttle(card), 'cardCommands', false, 'blue');
-                                if (!card.playability.playableForScuttle) {
-                                    dojo.addClass('actScuttleCard', 'disabled');
-                                    if (card.playability.scuttle_reason)
-                                        this.addTooltip('actScuttleCard', _(card.playability.scuttle_reason), '');
-                                }
-                            }
-                            if (card.effect_type) {
-                                this.addActionButton('actEffectCard',
-                                    dojo.string.substitute(
-                                        _(CuttleCards.getCardData(card)?.effect || 'Play for Effect'),
-                                        { effect_type: CuttleCards.getCardData(card)?.effect_type }
-                                    ),
-                                    () => this.playCardForEffect(card),
-                                    'cardCommands', false, 'blue');
-                                if (!card.playability.playableForEffect) {
-                                    dojo.addClass('actEffectCard', 'disabled');
-                                    if (card.playability.effect_reason)
-                                        this.addTooltip('actEffectCard', _(card.playability.effect_reason), '');
-                                }
-                            }
-                            if (card.playability.playableForDiscard)
-                                this.addActionButton('actDiscardCard', _('Discard'), () => this.discardCard(card), 'cardCommands', false, 'red');
-
-                            const cancelCardAction = () => {
-                                this.resetCardCommands();
-                                CuttleCards.disableAllSelectionModes();
-                                this.restoreServerGameState();
-                            };
-                            this.addActionButton('actCancelCardAction', _('Cancel'), cancelCardAction, null, null, 'red');
-                            this.addActionButton('actCancelCardAction_card', _('Cancel'), cancelCardAction, 'cardCommands', null, 'red');
-                            break;
-                        }
                         case 'client_confirmEffect_playerChooseAction': {
                             const interaction = this.clientInteraction;
                             if (interaction?.type == 'effectTargetPlayer') {
@@ -641,40 +512,7 @@ define([
                             break;
                         }
                         case 'playerForcedDiscard':
-                            this.addActionButton('actDiscard-btn', _('Discard selected cards'),
-                                () => {
-                                    let cards = CuttleCards.getCardStock('hand', this.getCurrentPlayerId()).getSelection();
-                                    let params = cards.reduce((o, v, i) => ({ ...o, [`cardId${i > 0 ? i + 1 : ''}`]: v.id }), {});
-                                    this.bgaPerformAction("actPlayDiscard", params);
-                                }, null, null, 'blue');
-                            dojo.addClass('actDiscard-btn', 'disabled');
-                            break;
                         case 'playersBlockOneOff':
-                            let handCardsThatCanBlock = CuttleCards
-                                .getCardStock('hand', this.getCurrentPlayerId())
-                                .getCards()
-                                .filter(c => c.type == 2 && !args.blockableActions.find(a => a.cardId == c.id));
-
-                            for (let card of handCardsThatCanBlock) {
-                                this.addActionButton(`actBlockOneOff${card.id}-btn`,
-                                    dojo.string.substitute(
-                                        _('Block with ${card_name}'),
-                                        { card_name: card.name }
-                                    ), () => {
-                                        console.log("actBlockOneOff", card);
-                                        this.bgaPerformAction("actBlockOneOff", { cardId: card.id });
-                                    });
-                            }
-                            this.addActionButton('actAllowOneOff-btn', _('Allow'), () => {
-                                this.stopActionTimer();
-                                this.bgaPerformAction("actAllowOneOff");
-                            }, null, null, 'gray');
-                            if (handCardsThatCanBlock.length == 0) {
-                                this.statusBar.setTitle(_('${you} do not have any 2\'s to block this effect'), {});
-                                if (this.getGameUserPreference(101) == 1) {
-                                    this.startActionTimer('actAllowOneOff-btn', 12, 1);
-                                }
-                            }
                             break;
                     }
                 }
@@ -695,6 +533,78 @@ define([
                     cardId: card.id,
                     descriptionmyturn: _('Choose what to do with this card'),
                 });
+            },
+
+            renderChooseCardActionButtons: function () {
+                const cardId = this.clientCardActionCardId;
+                const stock = CuttleCards.manager.getCardStock({ id: cardId });
+                const card = stock?.getCards().find(card => card.id == cardId);
+                if (!card)
+                    return;
+
+                const cardCommandsDiv = document.getElementById('cardCommands');
+                cardCommandsDiv.replaceChildren();
+                CuttleCards.manager.getCardElement(card).appendChild(cardCommandsDiv);
+
+                if (card.playability.playableForPoints)
+                    this.addActionButton('actPointCard',
+                        dojo.string.substitute(_('Play for ${points} Point(s)'), { points: CuttleCards.getCardData(card)?.points }),
+                        () => this.playCardForPoints(card), 'cardCommands', false, 'blue');
+
+                if (card.points > 0) {
+                    this.addActionButton('actScuttleCard', _('Scuttle a Point Card'), () => this.playCardForScuttle(card), 'cardCommands', false, 'blue');
+                    if (!card.playability.playableForScuttle) {
+                        dojo.addClass('actScuttleCard', 'disabled');
+                        if (card.playability.scuttle_reason)
+                            this.addTooltip('actScuttleCard', _(card.playability.scuttle_reason), '');
+                    }
+                }
+
+                if (card.effect_type) {
+                    const cardData = CuttleCards.getCardData(card);
+                    this.addActionButton('actEffectCard',
+                        dojo.string.substitute(_(cardData?.effect || 'Play for Effect'), { effect_type: cardData?.effect_type }),
+                        () => this.playCardForEffect(card), 'cardCommands', false, 'blue');
+                    if (!card.playability.playableForEffect) {
+                        dojo.addClass('actEffectCard', 'disabled');
+                        if (card.playability.effect_reason)
+                            this.addTooltip('actEffectCard', _(card.playability.effect_reason), '');
+                    }
+                }
+
+                if (card.playability.playableForDiscard)
+                    this.addActionButton('actDiscardCard', _('Discard'), () => this.discardCard(card), 'cardCommands', false, 'red');
+
+                const cancelCardAction = () => {
+                    this.resetCardCommands();
+                    CuttleCards.disableAllSelectionModes();
+                    this.restoreServerGameState();
+                };
+                this.addActionButton('actCancelCardAction', _('Cancel'), cancelCardAction, null, null, 'red');
+                this.addActionButton('actCancelCardAction_card', _('Cancel'), cancelCardAction, 'cardCommands', null, 'red');
+            },
+
+            renderClientScuttleButtons: function () {
+                const card = CuttleCards.getCardStock('pending')?.getCards()[0];
+                if (!card)
+                    return;
+
+                const cardCommandsDiv = document.getElementById('cardCommands');
+                cardCommandsDiv.replaceChildren();
+                CuttleCards.manager.getCardElement(card).appendChild(cardCommandsDiv);
+                this.addActionButton('actConfirmScuttleInstruct', _('Choose a card to scuttle'), null, 'cardCommands', false, 'gray');
+                dojo.addClass('actConfirmScuttleInstruct', 'disabled');
+
+                const cancelScuttleFn = () => {
+                    if (this.clientCardActionOriginState == 'playerFromStaging')
+                        CuttleCards.getCardStock('staging').addCard(card);
+                    else
+                        CuttleCards.getCardStock('hand', CuttlePlayers.myId).addCard(card);
+
+                    this.restoreServerGameState();
+                };
+                this.addActionButton('actCancelScuttleTarget', _('Cancel'), cancelScuttleFn, null, null, 'red');
+                this.addActionButton('actCancelScuttleTarget_card', _('Cancel'), cancelScuttleFn, 'cardCommands', null, 'red');
             },
 
             ///////////////////////////////////////////////////
@@ -926,25 +836,7 @@ define([
                 this.setClientState(`client_confirmScuttle_${this.clientCardActionOriginState}`, {
                     descriptionmyturn: _('Choose a card to scuttle'),
                 });
-
-                let cardCommandsDiv = document.getElementById('cardCommands');
-                cardCommandsDiv.replaceChildren();
-                let cardDiv = CuttleCards.manager.getCardElement(card);
-                cardDiv.appendChild(cardCommandsDiv);
-
-                this.addActionButton('actConfirmScuttleInstruct', _('Choose a card to scuttle'), null, 'cardCommands', false, 'gray');
-                dojo.addClass('actConfirmScuttleInstruct', 'disabled');
-
-                const cancelScuttleFn = () => {
-                    if (this.clientCardActionOriginState == 'playerFromStaging')
-                        CuttleCards.getCardStock('staging').addCard(card);
-                    else
-                        CuttleCards.getCardStock('hand', CuttlePlayers.myId).addCard(card);
-
-                    this.restoreServerGameState();
-                };
-                this.addActionButton('actCancelScuttleTarget', _('Cancel'), cancelScuttleFn, null, null, 'red');
-                this.addActionButton('actCancelScuttleTarget_card', _('Cancel'), cancelScuttleFn, 'cardCommands', null, 'red');
+                this.renderClientScuttleButtons();
 
                 for (var targetPlayerId of CuttlePlayers.getPlayerIds().filter(id => id != CuttlePlayers.myId)) {
                     let allPointCards = CuttleCards.getCardStock('points', targetPlayerId).getCards();

@@ -443,25 +443,25 @@ html.theme_cuttlefish .playerfield {
 }
 
 .mygame-card .nest-anchor {
-    left: 20px;
+    left: calc(50% - 25px);
     overflow: visible;
     position: absolute
 }
 
 .card-stock>.bga-cards_card:has(.bga-cards_card) {
-    width: 120px
+    width: 150px
 }
 
 .card-stock>.bga-cards_card:has(.bga-cards_card .bga-cards_card) {
-    width: 140px
+    width: 200px
 }
 
 .card-stock>.bga-cards_card:has(.bga-cards_card .bga-cards_card .bga-cards_card) {
-    width: 160px
+    width: 250px
 }
 
 .card-stock>.bga-cards_card:has(.bga-cards_card .bga-cards_card .bga-cards_card .bga-cards_card) {
-    width: 180px
+    width: 300px
 }
 
 .player-shielded .playing-blockable-card .bga-cards_unselectable-card.shieldable:not(:has(.card))::after {

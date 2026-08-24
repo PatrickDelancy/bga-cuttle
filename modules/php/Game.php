@@ -20,6 +20,8 @@ declare(strict_types=1);
 
 namespace Bga\Games\cuttle;
 
+use Bga\Games\cuttle\States\NewRound;
+
 require_once('constants.inc.php');
 require_once('utils.php');
 require_once('objects/card.php');
@@ -337,6 +339,9 @@ class Game extends \Bga\GameFramework\Table
         // Activate first player once everything has been initialized and ready.
         $this->activeNextPlayer();
         $this->globals->set(K_DEALER_ID, $this->getNextPlayerTable()[0]);
+
+        // Return the initial game state (NewRound - first non-reserved state)
+        return NewRound::class;
     }
 
     /**

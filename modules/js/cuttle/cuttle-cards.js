@@ -161,9 +161,9 @@ let CuttleCards = {
         });
 
         Object.values(this.stocks).forEach(stock => {
+            stock.onSelectionChange = null;
             stock.unselectAll();
             stock.setSelectionMode('none');
-            stock.onSelectionChange = null;
             stock.setOpened?.(false);
             stock.getElement().classList.remove('playing-blockable-card');
             delete stock.getElement().dataset.selectreason;
@@ -192,7 +192,7 @@ let CuttleCards = {
     getAllAncestors: function (card, cards) {
         if (card?.parent_card_id) {
             let parent = cards.find(c => c.id == card.parent_card_id);
-            return [parent, ...this.getAllAncestors(parent, cards)];
+            return parent ? [parent, ...this.getAllAncestors(parent, cards)] : [];
         }
         return [];
     },

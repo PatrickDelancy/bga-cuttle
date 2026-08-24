@@ -449,6 +449,14 @@ define([
                             }
                             if (card.playability.playableForDiscard)
                                 this.addActionButton('actDiscardCard', _('Discard'), () => this.discardCard(card), 'cardCommands', false, 'red');
+
+                            const cancelCardAction = () => {
+                                this.resetCardCommands();
+                                CuttleCards.disableAllSelectionModes();
+                                this.restoreServerGameState();
+                            };
+                            this.addActionButton('actCancelCardAction', _('Cancel'), cancelCardAction, null, null, 'red');
+                            this.addActionButton('actCancelCardAction_card', _('Cancel'), cancelCardAction, 'cardCommands', null, 'red');
                             break;
                         }
                         case 'client_confirmEffect_playerChooseAction': {
@@ -505,7 +513,8 @@ define([
                                 }
                                 const cancelEffect = () => {
                                     this.resetCardCommands();
-                                    const originStock = this.gamedatas.gamestate.name.endsWith('playerFromStaging')
+                                    CuttleCards.disableAllSelectionModes();
+                                    const originStock = this.clientCardActionOriginState == 'playerFromStaging'
                                         ? CuttleCards.getCardStock('staging')
                                         : CuttleCards.getCardStock('hand', CuttlePlayers.myId);
                                     originStock.addCard(card);
@@ -531,6 +540,7 @@ define([
                             }
                             const cancelEffect = () => {
                                 this.resetCardCommands();
+                                CuttleCards.disableAllSelectionModes();
                                 CuttleCards.getCardStock('hand', CuttlePlayers.myId).addCard(card);
                                 this.hideDiscardPile();
                                 this.clientInteraction = null;
@@ -575,6 +585,7 @@ define([
                                 }
                                 const cancelEffect = () => {
                                     this.resetCardCommands();
+                                    CuttleCards.disableAllSelectionModes();
                                     CuttleCards.getCardStock('staging').addCard(card);
                                     this.clientInteraction = null;
                                     this.restoreServerGameState();
@@ -595,6 +606,7 @@ define([
                                 }
                                 const cancelEffect = () => {
                                     this.resetCardCommands();
+                                    CuttleCards.disableAllSelectionModes();
                                     CuttleCards.getCardStock('staging').addCard(card);
                                     this.clientInteraction = null;
                                     this.restoreServerGameState();
@@ -617,6 +629,7 @@ define([
                             }
                             const cancelEffect = () => {
                                 this.resetCardCommands();
+                                CuttleCards.disableAllSelectionModes();
                                 CuttleCards.getCardStock('staging').addCard(card);
                                 this.hideDiscardPile();
                                 this.clientInteraction = null;
@@ -677,6 +690,7 @@ define([
                 const card = selection[0];
                 this._switchingToCardActionState = true;
                 this.clientCardActionCardId = card.id;
+                this.clientCardActionOriginState = this.gamedatas.gamestate.name;
                 this.setClientState('client_chooseCardAction', {
                     cardId: card.id,
                     descriptionmyturn: _('Choose what to do with this card'),
@@ -708,8 +722,10 @@ define([
                 const targetCommands = document.getElementById('cardTargetCommands');
                 targetCommands.replaceChildren();
 
-                if (!interaction?.targetCard)
+                if (!interaction?.targetCard) {
+                    document.getElementById('table').appendChild(targetCommands);
                     return;
+                }
 
                 const targetCard = interaction.targetCard;
                 CuttleCards.manager.getCardElement(targetCard).appendChild(targetCommands);
@@ -907,7 +923,7 @@ define([
             playCardForScuttle: function (card) {
                 CuttleCards.getCardStock('pending').addCard(card);
 
-                this.setClientState(`client_confirmScuttle_${this.gamedatas.gamestate.name}`, {
+                this.setClientState(`client_confirmScuttle_${this.clientCardActionOriginState}`, {
                     descriptionmyturn: _('Choose a card to scuttle'),
                 });
 
@@ -920,7 +936,7 @@ define([
                 dojo.addClass('actConfirmScuttleInstruct', 'disabled');
 
                 const cancelScuttleFn = () => {
-                    if (this.gamedatas.gamestate.name.endsWith("playerFromStaging"))
+                    if (this.clientCardActionOriginState == 'playerFromStaging')
                         CuttleCards.getCardStock('staging').addCard(card);
                     else
                         CuttleCards.getCardStock('hand', CuttlePlayers.myId).addCard(card);
@@ -988,7 +1004,7 @@ define([
 
                     let cardData = CuttleCards.getCardData(card);
                     this.clientInteraction = { type: 'discardPile', card, cardData };
-                    this.setClientState(`client_confirmEffect_${this.gamedatas.gamestate.name}`, {
+                    this.setClientState(`client_confirmEffect_${this.clientCardActionOriginState}`, {
                         descriptionmyturn: _(cardData.effect_instruct),
                     });
 
@@ -1019,7 +1035,7 @@ define([
                             cardData,
                             targetPlayerIds: card.targets.players,
                         };
-                        this.setClientState(`client_confirmEffect_${this.gamedatas.gamestate.name}`, {
+                        this.setClientState(`client_confirmEffect_${this.clientCardActionOriginState}`, {
                             descriptionmyturn: _(cardData.effect_instruct),
                         });
                         return;
@@ -1039,7 +1055,7 @@ define([
                     const isCardTargetInteraction = !isDiscardFromHand && targetCardEntries.length > 0;
                     if (isCardTargetInteraction)
                         this.clientInteraction = { type: 'effectTargetCard', card, cardData };
-                    this.setClientState(`client_confirmEffect_${this.gamedatas.gamestate.name}`, {
+                    this.setClientState(`client_confirmEffect_${this.clientCardActionOriginState}`, {
                         descriptionmyturn: _(cardData.effect_instruct),
                     });
 
@@ -1049,6 +1065,7 @@ define([
                         stock.onSelectionChange = (selection) => {
                             this.clientInteraction.targetCard = selection?.length == 1 ? selection[0] : null;
                             this.updatePageTitle();
+                            this.renderClientEffectTarget();
                         };
                         return;
                     }
@@ -1080,6 +1097,7 @@ define([
                                 }
                                 this.clientInteraction.targetCard = selection?.length == 1 ? selection[0] : null;
                                 this.updatePageTitle();
+                                this.renderClientEffectTarget();
                             };
                         }
                         return;
@@ -1095,7 +1113,7 @@ define([
                         dojo.addClass('actConfirmEffectInstruct', 'disabled');
                     }
                     const cancelEffectFn = () => {
-                        if (this.gamedatas.gamestate.name.endsWith("playerFromStaging"))
+                        if (this.clientCardActionOriginState == 'playerFromStaging')
                             CuttleCards.getCardStock('staging').addCard(card);
                         else
                             CuttleCards.getCardStock('hand', CuttlePlayers.myId).addCard(card);

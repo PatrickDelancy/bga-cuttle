@@ -1,9 +1,7 @@
-
+// @ts-nocheck
 let CuttleRules = {
-
     rulesSetName: null,
     winningScore: 0,
-
     discardToDraw_5: true,
     drawCount_5: 3,
     drawAndPlayCount_7: 2,
@@ -13,11 +11,9 @@ let CuttleRules = {
     foursRandom: false,
     deckNines: false,
     nineTargetAny: false,
-
     setup: function (gamedatas) {
         this.rulesSetName = gamedatas['rules_set_name'];
         this.winningScore = gamedatas['winning_score'];
-
         this.useJokers = gamedatas.globals['USE_JOKERS'] || false;
         this.discardToDraw_5 = gamedatas.globals['5_DISCARD_TO_DRAW'];
         this.drawCount_5 = gamedatas.globals['5_DRAW_COUNT'];
@@ -29,7 +25,6 @@ let CuttleRules = {
         this.nineTargetAny = gamedatas.globals['9_TARGET_ANY'];
     }
 };
-
-define({
+define('modules/js/cuttle/cuttle-rules', {
     CuttleRules: CuttleRules
 });

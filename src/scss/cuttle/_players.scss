@@ -1,0 +1,118 @@
+@use './variables' as v;
+
+.playertable {
+  border: 1px solid v.$border-black;
+  min-height: 100px;
+  position: relative;
+}
+
+#player-tables {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 10px;
+}
+
+.playerfield {
+  background-color: v.$table-green;
+  border-radius: 10px;
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin: 10px;
+  min-height: 150px;
+  padding: 5px;
+}
+
+.playerhand {
+  min-height: 200px;
+  padding: 5px;
+}
+
+.playertableheader {
+  align-items: center;
+  background-color: v.$accent-teal;
+  cursor: default;
+  display: flex;
+  flex-direction: row;
+  font-size: large;
+  font-weight: 700;
+  gap: 20px;
+  padding: 5px;
+
+  &.selectable {
+    cursor: pointer;
+  }
+}
+
+.playertable {
+  .playerstatus-icons {
+    align-items: center;
+    display: flex;
+    text-align: center;
+  }
+
+  .playerstatus-handlimit {
+    flex-grow: 1;
+    text-align: right;
+  }
+}
+
+.playerstatus-spyglass,
+.playerstatus-shield,
+.playerstatus-dealer {
+  visibility: hidden;
+}
+
+.playerstatus-container.player-shielded .playerstatus-shield,
+.playerstatus-container.has-spyglass .playerstatus-spyglass,
+.playerstatus-container.is-dealer .playerstatus-dealer {
+  visibility: visible;
+}
+
+.player_board_content .playerstatus-container {
+  align-items: center;
+  border-top: 2px dashed tan;
+  cursor: default;
+  display: flex;
+  font-size: 1.1em;
+  justify-content: space-evenly;
+  padding: 3px;
+  position: relative;
+  width: 100%;
+}
+
+.playereffects {
+  border-left: 3px dashed v.$border-black;
+  padding-left: 8px;
+
+  .card-type-8 {
+    margin-left: 25px;
+    margin-right: 25px;
+    transform: rotate(90deg);
+  }
+}
+
+.playerhandrow {
+  align-items: center;
+  display: flex;
+  justify-content: center;
+}
+
+.otherplayertable .playertablehandlimit,
+#stagingLine .mygame-card .cardInfo {
+  display: none;
+}
+
+.otherplayertable .playerhandrow,
+.spectatorMode .playerhandrow {
+  position: absolute;
+  right: 0;
+  top: 0;
+  transform: scale(0.4) translate(90%, -90%);
+  transition: transform 1s 0.2s ease;
+
+  &:hover {
+    transform: scale(1);
+  }
+}

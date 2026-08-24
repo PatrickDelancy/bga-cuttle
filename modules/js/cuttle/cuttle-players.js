@@ -1,4 +1,4 @@
-
+// @ts-nocheck
 let CuttlePlayers = {
     myId: 0,
     players: {},
@@ -6,7 +6,6 @@ let CuttlePlayers = {
     handLimit: 0,
     isSpectator: false,
     dealerId: null,
-
     setup: function (gamedatas) {
         this.myId = gamedatas.current_player_id;
         this.playerOrder = gamedatas.playerorder;
@@ -45,7 +44,6 @@ let CuttlePlayers = {
         return CuttleCards.getCardStock('effects', playerId)?.getCards().find(c => c.type == 8) != null;
     }
 };
-
-define({
+define('modules/js/cuttle/cuttle-players', {
     CuttlePlayers: CuttlePlayers
 });

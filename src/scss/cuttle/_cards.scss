@@ -1,0 +1,150 @@
+@use './variables' as v;
+
+.mygame-card {
+  border-radius: 5px;
+  height: 150px;
+  position: relative;
+  width: 100px;
+}
+
+.mygame-card-front {
+  background-image: url(img/cards_bga.jpg);
+  border-radius: 5px;
+  text-align: center;
+
+  .type {
+    font-weight: 700;
+    text-decoration: underline 2px;
+  }
+}
+
+.mygame-card-back {
+  background-image: url(img/cards_bga.jpg);
+  background-position: 100% 0;
+  border-radius: 5px;
+}
+
+.hand-stock > .mygame-card:has(> .card-commands) {
+  animation: inherit !important;
+  transform: translateY(-40%) !important;
+  z-index: 100;
+}
+
+.card-stock.hand-stock > .bga-animations_placeholder:first-child + .bga-cards_card {
+  margin-left: 0 !important;
+}
+
+.line-stock > .mygame-card:has(> .card-commands) {
+  animation: inherit !important;
+  transform: translateY(-10%) !important;
+  z-index: 100;
+}
+
+.card-commands {
+  cursor: default;
+  display: none;
+
+  .bgabutton {
+    margin: 2px;
+  }
+}
+
+#pendingPile .mygame-card {
+  margin: 0 20px;
+}
+
+.mygame-card > .card-commands,
+#pendingPile .card-commands {
+  bottom: 100%;
+  display: block;
+  left: 50%;
+  padding: 3px;
+  position: absolute;
+  text-align: center;
+  transform: translateX(-50%);
+  z-index: 1;
+}
+
+#discardView .card-commands,
+#stagingLine .card-commands,
+#pendingPile .card-commands {
+  bottom: unset;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+
+#pendingPile .mygame-card .bga-cards_card-side {
+  opacity: 0.7;
+}
+
+.card-action {
+  margin: 3px;
+}
+
+.mygame-card .cardInfo {
+  background: v.$tooltip-white;
+  border-radius: 5px;
+  box-shadow: 3px 2px 5px 0 v.$border-black;
+  font-size: 14px;
+  left: 105%;
+  padding: 10px;
+  position: absolute;
+  width: 150px;
+
+  &.card-info-left {
+    left: unset;
+    right: 105%;
+    z-index: -1;
+  }
+}
+
+.mygame-card > .bga-cards_card-sides {
+  width: 100px;
+}
+
+.mygame-card .nest-anchor {
+  left: calc(50% - 25px);
+  overflow: visible;
+  position: absolute;
+}
+
+.card-stock > .bga-cards_card:has(.bga-cards_card) {
+  width: 150px;
+}
+
+.card-stock > .bga-cards_card:has(.bga-cards_card .bga-cards_card) {
+  width: 200px;
+}
+
+.card-stock > .bga-cards_card:has(.bga-cards_card .bga-cards_card .bga-cards_card) {
+  width: 250px;
+}
+
+.card-stock > .bga-cards_card:has(.bga-cards_card .bga-cards_card .bga-cards_card .bga-cards_card) {
+  width: 300px;
+}
+
+.player-shielded .playing-blockable-card .bga-cards_unselectable-card.shieldable:not(:has(.card))::after {
+  content: '\f132';
+  font-family: FontAwesome;
+  font-size: 6em;
+  font-weight: 700;
+  position: absolute;
+}
+
+#mygame-card-card-card-drawpile-fake-top-card-back {
+  cursor: pointer;
+}
+
+#discardpile.card-stock.all-visible-deck.horizontal:hover,
+#discardpile.card-stock.all-visible-deck.horizontal:active,
+#discardpile.card-stock.all-visible-deck.horizontal.opened {
+  width: var(--width);
+  z-index: unset;
+}
+
+#discardpile.card-stock.all-visible-deck.horizontal:hover > .bga-cards_card,
+#discardpile.card-stock.all-visible-deck.horizontal:active > .bga-cards_card,
+#discardpile.card-stock.all-visible-deck.horizontal.opened > .bga-cards_card {
+  left: 0;
+}

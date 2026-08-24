@@ -1,11 +1,10 @@
+// @ts-nocheck
 let CuttleCards = {
     card_data: {},
     card_names: {},
     rules_set: 0,
-
     manager: null,
     stocks: {},
-
     setup: function (gamedatas) {
         this.card_data = gamedatas.card_data;
         this.card_names = gamedatas.card_names;
@@ -16,9 +15,7 @@ let CuttleCards = {
             return Object.values(this.card_data)
                 .filter(d => CuttleRules.useJokers || d.type != 15)
                 .map(d => this.getCardData(d));
-
         let data = this.card_data[card?.type];
-
         let suffixes = [];
         if (CuttleRules.deckNines || CuttleRules.foursRandom) {
             suffixes.push("-" + this.rules_set + (CuttleRules.foursRandom ? "-110" : "") + (CuttleRules.deckNines ? "-111" : ""));
@@ -29,7 +26,6 @@ let CuttleCards = {
             suffixes.push((CuttleRules.deckNines ? "-111" : ""));
         }
         suffixes.push("-" + this.rules_set);
-
         for (let key of Object.keys(data || {}).filter(k => !/\-\d$/.test(k))) {
             data[key] = suffixes.reduce((out, c) => out || data[key + c], null) || data[key];
         }
@@ -43,7 +39,6 @@ let CuttleCards = {
             .find(module => typeof module?.Manager == 'function');
         if (!animations || !cards)
             throw new Error('Unable to load the official BgaAnimations/BgaCards managers');
-
         const animationManager = new animations.Manager({
             animationsActive: () => window.gameui.bgaAnimationsActive(),
         });
@@ -64,11 +59,9 @@ let CuttleCards = {
                     div.parentElement.parentElement.classList.add(`card-type-${card.type}`);
                 if (card.shieldable)
                     div.parentElement.parentElement.classList.add(`shieldable`);
-
                 div.classList.add('mygame-card-front');
                 div.style.backgroundPositionY = `${(card.type_arg - 1) * 100 / 3}%`;
                 div.style.backgroundPositionX = `${(card.type - 1) * 100 / 14}%`;
-
                 const tooltipHtml = this.getCardInfoMarkup(card);
                 if (tooltipHtml) {
                     window.gameui.addTooltipHtml(div.id, tooltipHtml, 500);
@@ -88,22 +81,20 @@ let CuttleCards = {
         const prototype = HandStock.prototype;
         const originalWatchFloatingState = prototype.watchFloatingState;
         prototype.watchFloatingState = () => { };
-
         let handStock;
         try {
             handStock = new HandStock(...args);
-        } finally {
+        }
+        finally {
             prototype.watchFloatingState = originalWatchFloatingState;
         }
         handStock.holder.style.setProperty('--bga-cards_hand-stock-height', `150px`);
-
         return handStock;
     },
     enableCardParenting: function (stock) {
         const originalAddCards = stock.addCards.bind(stock);
         stock.addCards = async (cards, settings, shift) => {
             let success = await originalAddCards(cards, settings, shift);
-
             for (let card of cards.filter(c => c.parent_card_id)) {
                 let el = CuttleCards.manager.getCardElement(card);
                 let parentEl = CuttleCards.manager.getCardElement({ id: card.parent_card_id });
@@ -115,24 +106,15 @@ let CuttleCards = {
     },
     getCardInfoMarkup: function (card) {
         let cardData = this.getCardData(card);
-        if (!cardData) return '';
-
-        let markup = "".concat(
-            '<div class="cardInfo">',
-            '<div>' + _('*Card*: ${name}') + '</div>',
-            cardData.points ? '<div>' + _('*Points*: ${points}') + '</div>' : '',
-            cardData.effect_type ? '<div>' + _('*Effect Type*: ${effect_type}') + '</div>' : '',
-            cardData.effect_help ? '<div>' + _('*Effect*: ${effect_help}') + '</div>' : '',
-            '</div>'
-        );
-        return dojo.string.substitute(
-            bga_format(_(markup), { '*': (t) => '<b>' + t + '</b>' }),
-            {
-                name: cardData?.name,
-                points: cardData?.points,
-                effect_type: cardData?.effect_type,
-                effect_help: cardData?.effect_help
-            });
+        if (!cardData)
+            return '';
+        let markup = "".concat('<div class="cardInfo">', '<div>' + _('*Card*: ${name}') + '</div>', cardData.points ? '<div>' + _('*Points*: ${points}') + '</div>' : '', cardData.effect_type ? '<div>' + _('*Effect Type*: ${effect_type}') + '</div>' : '', cardData.effect_help ? '<div>' + _('*Effect*: ${effect_help}') + '</div>' : '', '</div>');
+        return dojo.string.substitute(bga_format(_(markup), { '*': (t) => '<b>' + t + '</b>' }), {
+            name: cardData?.name,
+            points: cardData?.points,
+            effect_type: cardData?.effect_type,
+            effect_help: cardData?.effect_help
+        });
     },
     setCardStock: function (name, playerId, stock) {
         if (typeof (playerId) == 'object') {
@@ -159,7 +141,6 @@ let CuttleCards = {
             playerHeaderEl.classList.toggle('selectable', false);
             playerHeaderEl.onclick = null;
         });
-
         Object.values(this.stocks).forEach(stock => {
             stock.onSelectionChange = null;
             stock.unselectAll();
@@ -173,7 +154,6 @@ let CuttleCards = {
         const tableEl = document.getElementById('table');
         tableEl.appendChild(document.getElementById('cardCommands'));
         tableEl.appendChild(document.getElementById('cardTargetCommands'));
-
         const deck = this.getCardStock('deck');
         this.disableAllSelectionModes();
         Object.values(this.stocks).forEach(stock => {
@@ -185,7 +165,8 @@ let CuttleCards = {
     getRootCard: function (card, cards) {
         if (card?.parent_card_id) {
             return this.getRootCard(cards.find(c => c.id == card.parent_card_id), cards) || card;
-        } else {
+        }
+        else {
             return card;
         }
     },
@@ -207,7 +188,6 @@ let CuttleCards = {
         const handLimit = CuttlePlayers.getHandLimit(playerId);
         if (handLimit == 0)
             return true;
-
         const handCards = this.getCardStock('hand', playerId).getCards();
         const freesHandSlot = replacingCardId != null && handCards.some(card => card.id == replacingCardId);
         return handCards.length - (freesHandSlot ? 1 : 0) < handLimit;
@@ -216,11 +196,11 @@ let CuttleCards = {
         let currentPlayerId = CuttlePlayers.myId;
         let playability = {};
         let targets = null;
-
         // cannot play a card on the turn after it was returned to your hand
         if (CuttlePlayers.getReturnedCardId(currentPlayerId) == card.id) {
             playability.effect_reason = _(this.getCardData(card)?.unplayable_reasons?.returned || "");
-        } else {
+        }
+        else {
             playability.playableForPoints = card.points > 0;
             if (card.points > 0) {
                 for (var $playerId of CuttlePlayers.getPlayerIds().filter(id => id != currentPlayerId)) {
@@ -228,18 +208,17 @@ let CuttleCards = {
                         .getCardStock('points', $playerId)
                         .getCards()
                         .filter(c => card.strength > c.strength);
-
                     if (weakerPointCards.length == 0) {
                         playability.scuttle_reason = _('No active point cards are weaker than this one');
-                    } else {
+                    }
+                    else {
                         playability.playableForScuttle = true;
                         break;
                     }
                 }
             }
-
             switch (card.type) {
-                case 1: {// Ace - if there are any point cards on the table
+                case 1: { // Ace - if there are any point cards on the table
                     for (var $playerId of CuttlePlayers.getPlayerIds()) {
                         if (!CuttleCards.getCardStock('points', $playerId).isEmpty()) {
                             playability.playableForEffect = true;
@@ -251,16 +230,14 @@ let CuttleCards = {
                     }
                     break;
                 }
-                case 2: {// Can target permanent effects in opponents field
+                case 2: { // Can target permanent effects in opponents field
                     for (var $playerId of CuttlePlayers.getPlayerIds().filter(id => id != currentPlayerId)) {
                         let effectsCards = CuttleCards.getCardStock('effects', $playerId).getCards();
-
                         let allPointCards = CuttleCards.getCardStock('points', $playerId).getCards();
                         let selectablePointCards = allPointCards.filter(c => (c.points || 0) == 0);
                         for (let i = selectablePointCards.length; i > 0; i--) {
                             selectablePointCards.push(...CuttleCards.getAllAncestors(selectablePointCards[i - 1], allPointCards));
                         }
-
                         if (effectsCards.length > 0 || selectablePointCards.length > 0) {
                             targets = targets || {};
                             targets.players = targets.players || {};
@@ -269,7 +246,8 @@ let CuttleCards = {
                                 points: selectablePointCards.map(c => c.id)
                             };
                             playability.playableForEffect = true;
-                        } else {
+                        }
+                        else {
                             playability.effect_reason = _(this.getCardData(card)?.unplayable_reasons?.notargets || "");
                         }
                     }
@@ -281,7 +259,8 @@ let CuttleCards = {
                         targets = targets || {};
                         targets.discardPile = cards.map(c => c.id);
                         playability.playableForEffect = true;
-                    } else {
+                    }
+                    else {
                         playability.effect_reason = cards.length == 0
                             ? _(this.getCardData(card)?.unplayable_reasons?.nodiscard || "")
                             : _('Your hand is full');
@@ -314,7 +293,8 @@ let CuttleCards = {
                             }
                         }
                         playability.playableForEffect = true;
-                    } else {
+                    }
+                    else {
                         playability.effect_reason = _(this.getCardData(card)?.unplayable_reasons?.nodeck || "");
                     }
                     break;
@@ -336,7 +316,8 @@ let CuttleCards = {
                 case 7: {
                     if (!CuttleCards.getCardStock('deck').isEmpty()) {
                         playability.playableForEffect = true;
-                    } else {
+                    }
+                    else {
                         playability.effect_reason = _(this.getCardData(card)?.unplayable_reasons?.nodeck || "");
                     }
                     break;
@@ -350,7 +331,6 @@ let CuttleCards = {
                         let effectsCards = CuttleCards.getCardStock('effects', $playerId).getCards();
                         let allPointCards = CuttleCards.getCardStock('points', $playerId).getCards();
                         let selectablePointCards = CuttleRules.nineTargetAny ? allPointCards.slice() : allPointCards.filter(c => (c.points || 0) == 0);
-
                         for (let i = selectablePointCards.length; i > 0; i--) {
                             selectablePointCards.push(...CuttleCards.getAllAncestors(selectablePointCards[i - 1], allPointCards));
                         }
@@ -376,12 +356,12 @@ let CuttleCards = {
                         if (cards.length > 0) {
                             targets = targets || {};
                             targets.players = targets.players || {};
-
                             for (let i = cards.length; i > 0; i--)
                                 cards.push(...CuttleCards.getAllDescendants(cards[i - 1], allPointCards));
                             targets.players[$playerId] = { points: cards.map(c => c.id) };
                             playability.playableForEffect = true;
-                        } else {
+                        }
+                        else {
                             playability.effect_reason = _(this.getCardData(card)?.unplayable_reasons?.notarget || "");
                         }
                     }
@@ -402,12 +382,12 @@ let CuttleCards = {
                         if (cards.length > 0) {
                             targets = targets || {};
                             targets.players = targets.players || {};
-
                             for (let i = cards.length; i > 0; i--)
                                 cards.push(...CuttleCards.getAllDescendants(cards[i - 1], allEffectsCards));
                             targets.players[$playerId] = { effects: cards.map(c => c.id) };
                             playability.playableForEffect = true;
-                        } else {
+                        }
+                        else {
                             playability.effect_reason = _(this.getCardData(card)?.unplayable_reasons?.notarget || "");
                         }
                     }
@@ -415,16 +395,11 @@ let CuttleCards = {
                 }
             }
         }
-
         let updatedCard = { ...card, playability, targets };
         CuttleCards.manager.updateCardInformations(updatedCard);
         return updatedCard;
     },
 };
-
-define([
-    g_gamethemeurl + "modules/js/cuttle/cuttle-rules.js",
-    g_gamethemeurl + "modules/js/cuttle/cuttle-players.js"
-], () => ({
+define('modules/js/cuttle/cuttle-cards', {
     CuttleCards: CuttleCards
-}));
+});

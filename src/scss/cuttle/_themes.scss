@@ -1,0 +1,16 @@
+@use './variables' as v;
+
+html.theme_cuttlefish .mygame-card-front,
+html.theme_cuttlefish .mygame-card-back {
+  background-image: url(img/cards_cuttlefish.jpg);
+}
+
+html.theme_cuttlefish {
+  background-image: url(img/waves-background.jpg);
+
+  #discardViewWrapper,
+  #piles,
+  .playerfield {
+    background-color: v.$accent-teal;
+  }
+}

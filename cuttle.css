@@ -237,6 +237,12 @@
 }
 .playertableheader.selectable {
   cursor: pointer;
+  outline: 5px dashed orange;
+  outline-offset: -5px;
+}
+.playertableheader.scrap-return-target {
+  outline: 5px dashed dodgerblue;
+  outline-offset: -5px;
 }
 
 .playertable .playerstatus-icons {

@@ -254,13 +254,17 @@ let CuttleCards = {
                 }
                 case 2: {// Can target permanent effects in opponents field
                     for (var $playerId of CuttlePlayers.getPlayerIds().filter(id => id != currentPlayerId)) {
-                        let effectsCards = CuttleCards.getCardStock('effects', $playerId).getCards();
+                        let allEffectsCards = CuttleCards.getCardStock('effects', $playerId).getCards();
+                        // only the topmost card in a stack (base effect or topmost Joker) can be scrapped
+                        let effectsCards = allEffectsCards.filter(c =>
+                            !allEffectsCards.some(other => other.parent_card_id == c.id)
+                        );
 
                         let allPointCards = CuttleCards.getCardStock('points', $playerId).getCards();
-                        let selectablePointCards = allPointCards.filter(c => (c.points || 0) == 0);
-                        for (let i = selectablePointCards.length; i > 0; i--) {
-                            selectablePointCards.push(...CuttleCards.getAllAncestors(selectablePointCards[i - 1], allPointCards));
-                        }
+                        // only the topmost Jack in a stack can be scrapped
+                        let selectablePointCards = allPointCards.filter(c =>
+                            (c.points || 0) == 0 && !allPointCards.some(other => other.parent_card_id == c.id)
+                        );
 
                         if (effectsCards.length > 0 || selectablePointCards.length > 0) {
                             targets = targets || {};

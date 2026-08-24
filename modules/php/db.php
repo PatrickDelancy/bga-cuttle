@@ -295,4 +295,12 @@ trait DbTrait
         }
         return $attachedCards;
     }
+    public function dbGetAncestorCardIds(int $cardId): array
+    {
+        $parentId = $this->dbGetCardParentId($cardId);
+        if ($parentId == null)
+            return [];
+
+        return array_merge([$parentId], $this->dbGetAncestorCardIds($parentId));
+    }
 }

@@ -73,7 +73,9 @@ trait UtilsTrait
         $cardCounts = $this->cards->countCardsByLocationArgs('hand');
         $otherHandsEmpty = true;
         foreach ($playerIds as $playerId) {
-            $otherHandsEmpty = $otherHandsEmpty && ($playerId == $activePlayerId) || !isset($cardCounts[$playerId]) || $cardCounts[$playerId] == 0;
+            if ($playerId == $activePlayerId)
+                continue;
+            $otherHandsEmpty = $otherHandsEmpty && (!isset($cardCounts[$playerId]) || $cardCounts[$playerId] == 0);
         }
         if ($otherHandsEmpty)
             return true;

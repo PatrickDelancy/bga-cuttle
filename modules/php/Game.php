@@ -377,12 +377,13 @@ class Game extends \Bga\GameFramework\Table
                     $this->globals->set(RULE_USE_JOKERS, true);
                     $this->globals->set(RULE_TARGET_POINTS_SET, 3);
                     $this->globals->set(RULE_STARTING_HAND_SIZE_DEALER, 5);
+                    $this->globals->set(RULE_HAND_LIMIT, 7);
                 } else {
                     $this->globals->set(RULE_USE_JOKERS, false);
                     $this->globals->set(RULE_TARGET_POINTS_SET, 2);
                     $this->globals->set(RULE_STARTING_HAND_SIZE_DEALER, 6);
+                    $this->globals->set(RULE_HAND_LIMIT, 8);
                 }
-                $this->globals->set(RULE_HAND_LIMIT, 8);
                 $this->globals->set(RULE_STARTING_HAND_SIZE_PLAYER, 5);
                 $this->globals->set(RULE_DRAW_AND_PLAY_COUNT, 2);
                 $this->globals->set(RULE_RETURNED_CARD_UNPLAYABLE, true);

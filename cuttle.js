@@ -232,12 +232,12 @@ let CuttleCards = {
                 }
                 case 2: { // Can target permanent effects in opponents field
                     for (var $playerId of CuttlePlayers.getPlayerIds().filter(id => id != currentPlayerId)) {
-                        let effectsCards = CuttleCards.getCardStock('effects', $playerId).getCards();
+                        let allEffectsCards = CuttleCards.getCardStock('effects', $playerId).getCards();
+                        // only the topmost card in a stack (base effect or topmost Joker) can be scrapped
+                        let effectsCards = allEffectsCards.filter(c => !allEffectsCards.some(other => other.parent_card_id == c.id));
                         let allPointCards = CuttleCards.getCardStock('points', $playerId).getCards();
-                        let selectablePointCards = allPointCards.filter(c => (c.points || 0) == 0);
-                        for (let i = selectablePointCards.length; i > 0; i--) {
-                            selectablePointCards.push(...CuttleCards.getAllAncestors(selectablePointCards[i - 1], allPointCards));
-                        }
+                        // only the topmost Jack in a stack can be scrapped
+                        let selectablePointCards = allPointCards.filter(c => (c.points || 0) == 0 && !allPointCards.some(other => other.parent_card_id == c.id));
                         if (effectsCards.length > 0 || selectablePointCards.length > 0) {
                             targets = targets || {};
                             targets.players = targets.players || {};
@@ -940,6 +940,7 @@ define([
             if (stateName.startsWith('client_')) {
                 this.resetCardCommands();
                 this.clearSelectablePlayerHeaders();
+                this.clearScrapReturnPreview();
                 return;
             }
             if (this.bga?.states?.getStateClass?.(stateName))
@@ -1241,11 +1242,15 @@ define([
             const interaction = this.clientInteraction;
             const targetCommands = document.getElementById('cardTargetCommands');
             targetCommands.replaceChildren();
+            this.clearScrapReturnPreview();
             if (!interaction?.targetCard) {
                 document.getElementById('table').appendChild(targetCommands);
                 return;
             }
             const targetCard = interaction.targetCard;
+            // card 2 removes the topmost stacked card; show who gets the rest of the stack back
+            if (interaction.card.type == 2 && targetCard.previous_owner_id != null)
+                this.showScrapReturnPreview(targetCard.previous_owner_id);
             CuttleCards.manager.getCardElement(targetCard).appendChild(targetCommands);
             this.addActionButton('actConfirmEffectTarget', _(interaction.cardData.effect_target_confirm_text || 'Confirm'), () => {
                 this.bgaPerformAction('actPlayCardEffect', {
@@ -1261,6 +1266,18 @@ define([
             document.querySelectorAll('.playertableheader.selectable').forEach(playerHeaderEl => {
                 playerHeaderEl.classList.remove('selectable');
                 playerHeaderEl.onclick = null;
+            });
+        },
+        showScrapReturnPreview(playerId) {
+            this.clearScrapReturnPreview();
+            const playerHeaderEl = document.querySelector(`#playertable-${playerId} .playertableheader`);
+            playerHeaderEl?.classList.add('scrap-return-target');
+            playerHeaderEl?.setAttribute('title', _('The rest of this stack will return here'));
+        },
+        clearScrapReturnPreview() {
+            document.querySelectorAll('.playertableheader.scrap-return-target').forEach(el => {
+                el.classList.remove('scrap-return-target');
+                el.removeAttribute('title');
             });
         },
         setupClientTargetPlayers() {
@@ -1402,6 +1419,7 @@ define([
             this.bgaPerformAction("actPlayCardPoints", { cardId: card.id })?.then(() => { });
         },
         playCardForScuttle: function (card) {
+            CuttleCards.disableAllSelectionModes();
             CuttleCards.getCardStock('pending').addCard(card);
             this.setClientState(`client_confirmScuttle_${this.clientCardActionOriginState}`, {
                 descriptionmyturn: _('Choose a card to scuttle'),
@@ -1450,6 +1468,7 @@ define([
                 return;
             }
             if (card.targets.discardPile) {
+                CuttleCards.disableAllSelectionModes();
                 CuttleCards.getCardStock('pending').addCard(card);
                 let cardData = CuttleCards.getCardData(card);
                 this.clientInteraction = { type: 'discardPile', card, cardData };
@@ -1476,6 +1495,7 @@ define([
                     this.bgaPerformAction("actPlayCardEffect", { cardId: card.id, targetPlayerId: card.targets.players[0] })?.then(() => { });
                 }
                 else {
+                    CuttleCards.disableAllSelectionModes();
                     CuttleCards.getCardStock('pending').addCard(card);
                     let cardData = CuttleCards.getCardData(card);
                     this.clientInteraction = {
@@ -1491,6 +1511,7 @@ define([
                 }
             }
             else if (card.targets.players) {
+                CuttleCards.disableAllSelectionModes();
                 CuttleCards.getCardStock('pending').addCard(card);
                 let cardData = CuttleCards.getCardData(card);
                 const handTargetIds = Object.values(card.targets.players)
@@ -1518,8 +1539,11 @@ define([
                     return;
                 }
                 if (isCardTargetInteraction) {
+                    const targetStocks = [];
+                    const handlersByStock = new Map();
                     for (const { targetPlayerId, stockName, cardIds } of targetCardEntries) {
                         const stock = CuttleCards.getCardStock(stockName, targetPlayerId);
+                        targetStocks.push(stock);
                         const allStockCards = stock.getCards();
                         let selectableCards = allStockCards.filter(targetCard => cardIds.includes(targetCard.id));
                         if (card.blockable_by_shield && CuttlePlayers.getPlayerShield(targetPlayerId)) {
@@ -1529,8 +1553,9 @@ define([
                         }
                         stock.setSelectionMode('multiple', selectableCards);
                         stock.getElement()?.classList.add('playing-blockable-card');
-                        stock.onSelectionChange = (selection, lastchange) => {
-                            if (lastchange?.parent_card_id) {
+                        const handleSelectionChange = (selection, lastchange) => {
+                            // card 2 only offers the topmost Jack, so the click itself is the target
+                            if (card.type != 2 && lastchange?.parent_card_id) {
                                 stock.unselectCard(lastchange, true);
                                 const rootCard = CuttleCards.getRootCard(lastchange, stock.getCards());
                                 if (selection.indexOf(rootCard) >= 0)
@@ -1543,10 +1568,20 @@ define([
                                 selection.filter(targetCard => targetCard != lastchange).forEach(targetCard => stock.unselectCard(targetCard, true));
                                 selection = [lastchange];
                             }
+                            if (selection.length == 1) {
+                                // only one target card is allowed across all opponents' stocks at a time
+                                targetStocks.filter(otherStock => otherStock != stock).forEach(otherStock => {
+                                    otherStock.onSelectionChange = null;
+                                    otherStock.unselectAll();
+                                    otherStock.onSelectionChange = handlersByStock.get(otherStock);
+                                });
+                            }
                             this.clientInteraction.targetCard = selection?.length == 1 ? selection[0] : null;
                             this.updatePageTitle();
                             this.renderClientEffectTarget();
                         };
+                        stock.onSelectionChange = handleSelectionChange;
+                        handlersByStock.set(stock, handleSelectionChange);
                     }
                     return;
                 }

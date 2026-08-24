@@ -91,24 +91,28 @@ trait ActionCardEffectsTrait
     }
     private function playScrapAnEffect($activePlayerId, $notifArgs, $card, $targetCard)
     {
+        $otherLocation = $targetCard['location'];
         $moveToOtherPlayer = [];
-        $otherLocation = 'points';
-        $attachedCardIds = $this->dbGetAttachedCardIds($targetCard['id']);
-        if (count($attachedCardIds) > 0) {
-            $lastCardId = array_pop($attachedCardIds);
-            $playMeta = $this->dbGetCardPlayMeta($lastCardId);
-            $otherLocation = $targetCard['location'];
 
-            $this->cards->moveCards(array_merge([$targetCard['id']], $attachedCardIds), $targetCard['location'], $playMeta['fromPlayerId']);
-            $moveToOtherPlayer = [$playMeta['fromPlayerId'] => $this->getCards($this->cards->getCards(array_merge([$targetCard['id']], $attachedCardIds)))];
-
-            // switch target to the lowest attached card
-            $targetCardId = $lastCardId;
-            $this->dbSetCardParentId($targetCardId, null);
-            $targetCard = $this->getCard($this->cards->getCard($targetCardId));
+        // the target is always the topmost card in its stack; anything below it returns
+        // to whoever owned the stack before the target itself was played on top of it
+        $ancestorCardIds = $this->dbGetAncestorCardIds($targetCard['id']);
+        if (count($ancestorCardIds) > 0) {
+            $playMeta = $this->dbGetCardPlayMeta($targetCard['id']);
+            $previousOwnerId = $playMeta['fromPlayerId'] ?? null;
+            if ($previousOwnerId !== null) {
+                $this->cards->moveCards($ancestorCardIds, $otherLocation, $previousOwnerId);
+                $moveToOtherPlayer = [$previousOwnerId => $this->getCards($this->cards->getCards($ancestorCardIds))];
+            }
         }
 
-        $this->cards->moveCard($targetCard['id'], 'discard');
+        // defensively discard anything still stacked on top of the target too
+        $attachedCardIds = $this->dbGetAttachedCardIds($targetCard['id']);
+        $attachedCards = $this->getCards($this->cards->getCards($attachedCardIds));
+        $cardIdsToDiscard = array_merge([$targetCard['id']], $attachedCardIds);
+        $this->dbClearCardParentIds($cardIdsToDiscard);
+        $this->dbClearCardPlayMeta($cardIdsToDiscard);
+        $this->cards->moveCards($cardIdsToDiscard, 'discard');
         $this->cards->moveCard($card['id'], 'discard');
 
         $this->notifyAllPlayers(
@@ -122,7 +126,7 @@ trait ActionCardEffectsTrait
                 "i18n" => ['card_name', 'target_card_name'],
 
                 "moveToOther" . ($otherLocation == 'effects' ? 'Effects' : 'Points') => $moveToOtherPlayer,
-                "moveToDiscard" => [$card, $targetCard],
+                "moveToDiscard" => array_merge([$card, $targetCard], $attachedCards),
             ])
         );
     }

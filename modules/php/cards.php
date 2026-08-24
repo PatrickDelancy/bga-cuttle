@@ -44,8 +44,14 @@ trait CardsTrait
             $parentCardId = $parentCardIds === null
                 ? $this->dbGetCardParentId($dbCard['id'])
                 : ($parentCardIds[$dbCard['id']] ?? null);
-            if ($parentCardId != null)
+            if ($parentCardId != null) {
                 $dbCard['parent_card_id'] = intval($parentCardId);
+
+                // who would get the rest of the stack back if this card were scrapped/returned
+                $playMeta = $this->dbGetCardPlayMeta($dbCard['id']);
+                if (isset($playMeta['fromPlayerId']))
+                    $dbCard['previous_owner_id'] = intval($playMeta['fromPlayerId']);
+            }
         }
         return $dbCard;
     }

@@ -5,8 +5,9 @@ namespace Bga\Games\cuttle;
 trait CardsTrait
 {
     private $cards;
+    private ?array $cardDataCache = null;
 
-    public function getCard($dbCard)
+    public function getCard($dbCard, ?array $parentCardIds = null)
     {
         if ($dbCard == null)
             return null;
@@ -40,7 +41,9 @@ trait CardsTrait
             // the only effects that can be blocked by Queen are 2,9,Jack,Joker
             $dbCard['blockable_by_shield'] = in_array($dbCard['type'], [2, 9, 11, 15]);
 
-            $parentCardId = $this->dbGetCardParentId($dbCard['id']);
+            $parentCardId = $parentCardIds === null
+                ? $this->dbGetCardParentId($dbCard['id'])
+                : ($parentCardIds[$dbCard['id']] ?? null);
             if ($parentCardId != null)
                 $dbCard['parent_card_id'] = intval($parentCardId);
         }
@@ -48,14 +51,16 @@ trait CardsTrait
     }
     public function getCards(array $dbCards)
     {
-        if (array_is_list($dbCards))
-            return array_map(fn($dbCard) => $this->getCard($dbCard), $dbCards);
-        else
-            return array_map(fn($dbCard) => $this->getCard($dbCard), array_values($dbCards));
+        $dbCards = array_values($dbCards);
+        $parentCardIds = $this->dbGetCardParentIds(array_map(fn($dbCard) => $dbCard['id'], $dbCards));
+        return array_map(fn($dbCard) => $this->getCard($dbCard, $parentCardIds), $dbCards);
     }
 
     public function getAllCardData()
     {
+        if ($this->cardDataCache !== null)
+            return $this->cardDataCache;
+
         $rule_randomFours = $this->globals->get(RULE_FOURS_RANDOM);
         $rule_5discardToDraw = $this->globals->get(RULE_5_DISCARD_TO_DRAW);
         $rule_7drawAndPlayCount = $this->globals->get(RULE_DRAW_AND_PLAY_COUNT);
@@ -242,6 +247,7 @@ trait CardsTrait
             ];
         }
 
-        return $cardData;
+        $this->cardDataCache = $cardData;
+        return $this->cardDataCache;
     }
 }

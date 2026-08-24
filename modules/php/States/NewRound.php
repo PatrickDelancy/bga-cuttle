@@ -34,6 +34,7 @@ class NewRound extends GameState
 
         $this->game->dbClearCardParentIds();
         $this->game->dbClearCardPlayMeta();
+        $this->game->dbClearPlayerReturnedCardIds();
         $this->game->stateMoveAllCardsToDeck();
         $this->game->stateShuffleDeck();
 

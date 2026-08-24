@@ -467,9 +467,11 @@ class Game extends \Bga\GameFramework\Table
             case "playerForcedDiscard":
                 $cards = $this->getCards($this->cards->getCardsInLocation('hand', $active_player));
                 if (count($cards) >= 2) {
-                    $this->actPlayDiscard($cards[0]['id'], $cards[1]['id']);
+                    $this->actPlayDiscard($cards[0]['id'], $cards[1]['id'], true);
                 } else if (count($cards) >= 1) {
-                    $this->actPlayDiscard($cards[0]['id'], null);
+                    $this->actPlayDiscard($cards[0]['id'], null, true);
+                } else {
+                    $this->gamestate->nextState("endTurn");
                 }
                 break;
             case "playersBlockOneOff":

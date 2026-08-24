@@ -203,6 +203,15 @@ let CuttleCards = {
         }
         return [];
     },
+    canAddCardToHand: function (playerId = CuttlePlayers.myId, replacingCardId = null) {
+        const handLimit = CuttlePlayers.getHandLimit(playerId);
+        if (handLimit == 0)
+            return true;
+
+        const handCards = this.getCardStock('hand', playerId).getCards();
+        const freesHandSlot = replacingCardId != null && handCards.some(card => card.id == replacingCardId);
+        return handCards.length - (freesHandSlot ? 1 : 0) < handLimit;
+    },
     updateCardPlayability: function (card) {
         let currentPlayerId = CuttlePlayers.myId;
         let playability = {};
@@ -268,12 +277,14 @@ let CuttleCards = {
                 }
                 case 3: {
                     let cards = CuttleCards.getCardStock('discard').getCards();
-                    if (cards.length > 0) {
+                    if (cards.length > 0 && this.canAddCardToHand(currentPlayerId, card.id)) {
                         targets = targets || {};
                         targets.discardPile = cards.map(c => c.id);
                         playability.playableForEffect = true;
                     } else {
-                        playability.effect_reason = _(this.getCardData(card)?.unplayable_reasons?.nodiscard || "");
+                        playability.effect_reason = cards.length == 0
+                            ? _(this.getCardData(card)?.unplayable_reasons?.nodiscard || "")
+                            : _('Your hand is full');
                     }
                     break;
                 }

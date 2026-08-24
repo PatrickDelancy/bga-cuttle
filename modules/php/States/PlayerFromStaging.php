@@ -56,7 +56,7 @@ class PlayerFromStaging extends GameState
     #[PossibleAction]
     public function actPlayDiscard(int $cardId, ?int $cardId2, int $activePlayerId): void
     {
-        $this->game->actPlayDiscard($cardId, $cardId2);
+        $this->game->actPlayDiscard($cardId, $cardId2, false);
     }
 
     public function zombie(int $playerId): string

@@ -908,11 +908,16 @@ define([
                         if (selection?.length != 1) {
                             this.clientInteraction.targetCard = null;
                             this.updatePageTitle();
+                            this.renderClientEffectButtons(
+                                `client_confirmEffect_${this.clientCardActionOriginState}`,
+                                {}
+                            );
                             return;
                         }
 
                         this.clientInteraction.targetCard = selection[0];
                         this.updatePageTitle();
+                        this.renderClientDiscardTarget();
                     }
                 } else if (Array.isArray(card.targets.players)) {
                     if (card.targets.players.length == 1) {

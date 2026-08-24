@@ -32,6 +32,47 @@ class CompleteBlockableEffect extends GameState
 
     public function onEnteringState(): void
     {
-        $this->game->stCompleteBlockableEffect();
+        $blockableActionQueue = $this->game->stateGlobalsGet('blockable_action_queue');
+        [
+            'activePlayerId' => $originalActionPlayerId,
+            'cardId' => $cardId,
+            'targetCardId' => $targetCardId,
+            'targetPlayerId' => $targetPlayerId,
+        ] = $blockableActionQueue[0];
+
+        $card = $this->game->stateGetCardById($cardId);
+
+        $moveToDiscard = [];
+        for ($i = 1; $i < count($blockableActionQueue); $i++) {
+            $moveToDiscard[] = $this->game->stateGetCardById($blockableActionQueue[$i]['cardId']);
+        }
+
+        if (count($blockableActionQueue) % 2 == 0) {
+            // block original effect
+            array_unshift($moveToDiscard, $card);
+
+            $this->game->stateMoveCardsToDiscard($moveToDiscard);
+
+            $this->game->notifyAllPlayers("effectBlocked", clienttranslate('Card ${card_name} effect is blocked'), [
+                "card_name" => $card['name'],
+                "moveToDiscard" => $moveToDiscard,
+            ]);
+
+            $this->game->stateChangeActivePlayer($originalActionPlayerId);
+            $this->game->stateNextState("endTurn");
+        } else {
+            // allow original effect
+            $targetCard = null;
+            if ($targetCardId != null) {
+                $targetCard = $this->game->stateGetCardById($targetCardId);
+            }
+
+            $this->game->stateMoveCardsToDiscard($moveToDiscard);
+
+            $this->game->stateChangeActivePlayer($originalActionPlayerId);
+            $this->game->stateExecutePlayCardEffect($originalActionPlayerId, ['moveToDiscard' => $moveToDiscard], $card, $targetCard, $targetPlayerId);
+        }
+
+        $this->game->stateGlobalsDelete('blockable_action_queue');
     }
 }

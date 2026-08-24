@@ -28,6 +28,18 @@ class NextForceDiscard extends GameState
 
     public function onEnteringState(): void
     {
-        $this->game->stNextForceDiscard();
+        $playerId = (int)$this->game->getActivePlayerId();
+        $this->game->giveExtraTime($playerId);
+
+        $this->game->stateGlobalsSet('next_turn_player', $this->game->getPlayerAfter($playerId));
+        $discardTargetPlayer =  $this->game->stateGlobalsGet('discard_target_player');
+        $this->game->stateGlobalsDelete('discard_target_player');
+
+        if ($discardTargetPlayer === null) {
+            throw new \RuntimeException('Missing discard_target_player in state nextForceDiscard');
+        }
+
+        $this->game->stateChangeActivePlayer($discardTargetPlayer);
+        $this->game->stateNextState("");
     }
 }

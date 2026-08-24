@@ -28,12 +28,30 @@ class PlayersBlockOneOff extends GameState
 
     public function getArgs(): array
     {
-        return $this->game->argPlayersBlockOneOff();
+        $actions = $this->game->stateGlobalsGet('blockable_action_queue', []);
+        $actingPlayerName = '';
+        foreach ($actions as &$action) {
+            if (isset($action['cardId']))
+            $action['card'] = $this->game->stateGetCardById($action['cardId']);
+
+            $actingPlayerName = $this->game->getPlayerNameById($action['activePlayerId']);
+        }
+        return [
+            'blockableActions' => $actions,
+            'actingPlayerName' => $actingPlayerName,
+        ];
     }
 
     public function onEnteringState(): void
     {
-        $this->game->stPlayersBlockOneOff();
+        $activePlayerId = (int)$this->game->getActivePlayerId();
+        $playerIdsThatCanBlock = $this->game->playerIdsThatCanBlockEffect($activePlayerId, null);
+
+        if (count($playerIdsThatCanBlock) > 0) {
+            $this->game->stateSetPlayersMultiactive($playerIdsThatCanBlock, 'complete', true);
+        } else {
+            $this->game->stateSetAllPlayersNonMultiactive('complete');
+        }
     }
 
     #[PossibleAction]

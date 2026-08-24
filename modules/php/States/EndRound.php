@@ -32,6 +32,45 @@ class EndRound extends GameState
 
     public function onEnteringState(): void
     {
-        $this->game->stEndRound();
+        $currentRound = $this->game->stateGlobalsGet(\K_ROUND_NUMBER);
+        $roundWinnerId = $this->game->dbGetCurrentRoundWinnerId();
+
+        $score = 0;
+        $winningScore = $this->game->getGameStateValue(\K_WINNING_SCORE);
+
+        $playerIds = $this->game->stateGetPlayerIds();
+        $playerHands = [];
+        foreach ($playerIds as $playerId) {
+            $playerHands[$playerId] = $this->game->stateGetHandCards($playerId);
+        }
+        if ($roundWinnerId !== null) {
+            $score = $this->game->dbIncScore($roundWinnerId, 1);
+
+            $playerScores = [$roundWinnerId => $score];
+            $this->game->notifyAllPlayers("endRound", clienttranslate('${player_name} wins round ${current_round}'), [
+                "player_name" => $this->game->getPlayerNameById($roundWinnerId),
+                "current_round" => $currentRound,
+
+                "playerScores" => $playerScores,
+                "playerHands" => $playerHands,
+            ]);
+        } else {
+            $this->game->incStat(1, "tied_rounds_count");
+            $this->game->notifyAllPlayers("endRound", clienttranslate('Round ${current_round} ends in a tie'), [
+                "current_round" => $currentRound,
+                "playerHands" => $playerHands,
+            ]);
+        }
+
+        if ($score >= $winningScore) {
+            $this->game->stateNextState("endGame");
+        } else {
+            // rotate dealer for the next round
+            $dealerId = $this->game->stateGlobalsGet(\K_DEALER_ID);
+            $nextDealerId = $this->game->getPlayerAfter($dealerId);
+            $this->game->stateGlobalsSet(\K_DEALER_ID, $nextDealerId);
+
+            $this->game->stateNextState("newRound");
+        }
     }
 }

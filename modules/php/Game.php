@@ -35,7 +35,6 @@ require_once('notifArgs.php');
 class Game extends \Bga\GameFramework\Table
 {
     use UtilsTrait;
-    use StateTrait;
     use DbTrait;
     use NotifArgsTrait;
     use ActionTrait;
@@ -68,6 +67,105 @@ class Game extends \Bga\GameFramework\Table
         // TODO: in 4-player mode, when playing J or Joker, choose which player gets the point card stack
 
         $this->cards = $this->bga->deckFactory->createDeck('card');
+    }
+
+    // Public facade for state classes to avoid direct access to private/protected internals.
+    public function stateGlobalsGet(string $key, mixed $default = null): mixed
+    {
+        return $this->globals->get($key, $default);
+    }
+
+    public function stateGlobalsSet(string $key, mixed $value): void
+    {
+        $this->globals->set($key, $value);
+    }
+
+    public function stateGlobalsInc(string $key, int $value = 1): int
+    {
+        return (int)$this->globals->inc($key, $value);
+    }
+
+    public function stateGlobalsDelete(string $key): void
+    {
+        $this->globals->delete($key);
+    }
+
+    public function stateGetPlayerIds(): array
+    {
+        return array_keys(self::loadPlayersBasicInfos());
+    }
+
+    public function stateMoveAllCardsToDeck(): void
+    {
+        $this->cards->moveAllCardsInLocation(null, 'deck');
+    }
+
+    public function stateShuffleDeck(): void
+    {
+        $this->cards->shuffle('deck');
+    }
+
+    public function statePickDeckCardsToHand(int $cardCount, int $playerId): array
+    {
+        return $this->getCards($this->cards->pickCards($cardCount, 'deck', $playerId));
+    }
+
+    public function stateGetHandCards(int|string $playerId): array
+    {
+        return $this->getCards($this->cards->getCardsInLocation('hand', (int)$playerId));
+    }
+
+    public function stateGetCardInLocationCount(string $location, int|string|null $locationArg = null): int
+    {
+        return (int)$this->cards->countCardInLocation($location, $locationArg === null ? null : (int)$locationArg);
+    }
+
+    public function stateGetCardById(int|string|null $cardId): ?array
+    {
+        if ($cardId === null) {
+            return null;
+        }
+
+        return $this->getCard($this->cards->getCard((int)$cardId));
+    }
+
+    public function stateMoveCardsToDiscard(array $cards): void
+    {
+        $this->cards->moveCards(array_map(fn($c) => $c['id'], $cards), 'discard');
+    }
+
+    public function stateUserPreferenceGet(int|string $playerId, int|string $preferenceId): int
+    {
+        return (int)$this->userPreferences->get((int)$playerId, (int)$preferenceId);
+    }
+
+    public function stateChangeActivePlayer(int|string|null $playerId): void
+    {
+        if ($playerId === null) {
+            throw new \RuntimeException('stateChangeActivePlayer() received null playerId');
+        }
+
+        $this->gamestate->changeActivePlayer((int)$playerId);
+    }
+
+    public function stateNextState(string $transition): void
+    {
+        $this->gamestate->nextState($transition);
+    }
+
+    public function stateSetPlayersMultiactive(array $playerIds, string $transition, bool $exclusive = true): void
+    {
+        $this->gamestate->setPlayersMultiactive(array_map(fn($id) => (int)$id, $playerIds), $transition, $exclusive);
+    }
+
+    public function stateSetAllPlayersNonMultiactive(string $transition): void
+    {
+        $this->gamestate->setAllPlayersNonMultiactive($transition);
+    }
+
+    public function stateExecutePlayCardEffect(int|string $activePlayerId, array $notifArgs, array $card, ?array $targetCard, int|string|null $targetPlayerId): void
+    {
+        $this->executePlayCardEffect((int)$activePlayerId, $notifArgs, $card, $targetCard, $targetPlayerId === null ? null : (int)$targetPlayerId);
     }
 
     /**

@@ -383,6 +383,7 @@ define([
                                 }
                                 const cancelEffect = () => {
                                     this.resetCardCommands();
+                                    CuttleCards.disableAllSelectionModes();
                                     CuttleCards.getCardStock('hand', CuttlePlayers.myId).addCard(card);
                                     this.clientInteraction = null;
                                     this.restoreServerGameState();
@@ -1016,7 +1017,7 @@ define([
                             const allStockCards = stock.getCards();
                             let selectableCards = allStockCards.filter(targetCard => cardIds.includes(targetCard.id));
                             if (card.blockable_by_shield && CuttlePlayers.getPlayerShield(targetPlayerId)) {
-                                selectableCards = selectableCards.filter(targetCard => !targetCard.shieldable);
+                                selectableCards = selectableCards.filter(targetCard => !CuttleCards.isCardShielded(targetCard, allStockCards));
                                 for (let i = selectableCards.length - 1; i >= 0; i--)
                                     selectableCards.push(...CuttleCards.getAllDescendants(selectableCards[i], allStockCards));
                             }
@@ -1083,7 +1084,7 @@ define([
                             let selectableCards = allStockCards.filter(c => cardIds.includes(c.id));
 
                             if (card.blockable_by_shield && CuttlePlayers.getPlayerShield(targetPlayerId)) {
-                                selectableCards = selectableCards.filter(c => !c.shieldable);
+                                selectableCards = selectableCards.filter(c => !CuttleCards.isCardShielded(c, allStockCards));
                                 for (let i = selectableCards.length - 1; i >= 0; i--) {
                                     selectableCards.push(...CuttleCards.getAllDescendants(selectableCards[i], allStockCards));
                                 }
@@ -1298,6 +1299,8 @@ define([
                     await CuttleCards.getCardStock('deck').addCards(args.moveToDrawPile.map(c => ({ id: c.id })), { finalSide: 'back' });
                     await CuttleCards.getCardStock('deck').setCardNumber(CuttleCards.getCardStock('deck').getCardNumber() + (args.moveToDrawPile.length || 1) || 0);
                 }
+
+                CuttleCards.refreshAllQueenShields();
 
                 if (args.playerHands) {
                     //let haveSpyglass = CuttlePlayers.getPlayerHasSpyglass(CuttlePlayers.myId);

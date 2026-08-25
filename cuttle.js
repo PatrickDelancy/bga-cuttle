@@ -31,6 +31,32 @@ let CuttleCards = {
         return data;
     },
     getCardName: function (card) { return this.card_names[card?.type]; },
+    // whether a card is protected by a Queen shield, based on the live cards currently in its stock
+    // (a Queen doesn't protect itself, it takes another Queen in play to shield it)
+    isCardShielded: function (card, allStockCards) {
+        if (card.type == 12)
+            return allStockCards.some(c => c.type == 12 && c.id != card.id);
+        return true;
+    },
+    // re-evaluates and re-renders the shieldable status of already in-play Queens for a player
+    refreshQueenShields: function (playerId) {
+        const stock = this.getCardStock('effects', playerId);
+        if (!stock)
+            return;
+        const queens = stock.getCards().filter(c => c.type == 12);
+        for (const queen of queens) {
+            const shieldable = queens.some(other => other.id != queen.id);
+            if (queen.shieldable !== shieldable) {
+                queen.shieldable = shieldable;
+                this.manager.updateCardInformations(queen);
+            }
+        }
+    },
+    refreshAllQueenShields: function () {
+        for (const playerId of CuttlePlayers.getPlayerIds()) {
+            this.refreshQueenShields(playerId);
+        }
+    },
     createCardManager: function (BgaAnimations, BgaCards) {
         const animations = [BgaAnimations, BgaAnimations.BgaAnimations, BgaAnimations.default]
             .find(module => typeof module?.Manager == 'function');
@@ -50,14 +76,12 @@ let CuttleCards = {
                 div.insertAdjacentHTML('beforeend', '<div class="nest-anchor"></div>');
                 if (card.type)
                     div.classList.add(`card-type-${card.type}`);
-                if (card.shieldable)
-                    div.classList.add(`shieldable`);
+                div.classList.toggle(`shieldable`, !!card.shieldable);
             },
             setupFrontDiv: (card, div) => {
                 if (card.type)
                     div.parentElement.parentElement.classList.add(`card-type-${card.type}`);
-                if (card.shieldable)
-                    div.parentElement.parentElement.classList.add(`shieldable`);
+                div.parentElement.parentElement.classList.toggle(`shieldable`, !!card.shieldable);
                 div.classList.add('mygame-card-front');
                 div.style.backgroundPositionY = `${(card.type_arg - 1) * 100 / 3}%`;
                 div.style.backgroundPositionX = `${(card.type - 1) * 100 / 14}%`;
@@ -145,8 +169,12 @@ let CuttleCards = {
             stock.unselectAll();
             stock.setSelectionMode('none');
             stock.setOpened?.(false);
-            stock.getElement().classList.remove('playing-blockable-card');
-            delete stock.getElement().dataset.selectreason;
+            // guard so a single stock without an element can't abort clearing the rest
+            const element = stock.getElement?.();
+            if (element) {
+                element.classList.remove('playing-blockable-card');
+                delete element.dataset.selectreason;
+            }
         });
     },
     resetDeck: async function () {
@@ -1026,6 +1054,7 @@ define([
                             }
                             const cancelEffect = () => {
                                 this.resetCardCommands();
+                                CuttleCards.disableAllSelectionModes();
                                 CuttleCards.getCardStock('hand', CuttlePlayers.myId).addCard(card);
                                 this.clientInteraction = null;
                                 this.restoreServerGameState();
@@ -1573,7 +1602,7 @@ define([
                         const allStockCards = stock.getCards();
                         let selectableCards = allStockCards.filter(targetCard => cardIds.includes(targetCard.id));
                         if (card.blockable_by_shield && CuttlePlayers.getPlayerShield(targetPlayerId)) {
-                            selectableCards = selectableCards.filter(targetCard => !targetCard.shieldable);
+                            selectableCards = selectableCards.filter(targetCard => !CuttleCards.isCardShielded(targetCard, allStockCards));
                             for (let i = selectableCards.length - 1; i >= 0; i--)
                                 selectableCards.push(...CuttleCards.getAllDescendants(selectableCards[i], allStockCards));
                         }
@@ -1635,7 +1664,7 @@ define([
                         let allStockCards = stock.getCards();
                         let selectableCards = allStockCards.filter(c => cardIds.includes(c.id));
                         if (card.blockable_by_shield && CuttlePlayers.getPlayerShield(targetPlayerId)) {
-                            selectableCards = selectableCards.filter(c => !c.shieldable);
+                            selectableCards = selectableCards.filter(c => !CuttleCards.isCardShielded(c, allStockCards));
                             for (let i = selectableCards.length - 1; i >= 0; i--) {
                                 selectableCards.push(...CuttleCards.getAllDescendants(selectableCards[i], allStockCards));
                             }
@@ -1826,6 +1855,7 @@ define([
                 await CuttleCards.getCardStock('deck').addCards(args.moveToDrawPile.map(c => ({ id: c.id })), { finalSide: 'back' });
                 await CuttleCards.getCardStock('deck').setCardNumber(CuttleCards.getCardStock('deck').getCardNumber() + (args.moveToDrawPile.length || 1) || 0);
             }
+            CuttleCards.refreshAllQueenShields();
             if (args.playerHands) {
                 //let haveSpyglass = CuttlePlayers.getPlayerHasSpyglass(CuttlePlayers.myId);
                 for (let playerId in args.playerHands) {

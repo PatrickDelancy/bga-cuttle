@@ -435,6 +435,19 @@ trait ActionTrait
             return;
         }
 
+        if ($card['effect_type'] == 'One-Off' && $this->dbGetPlayerShield($activePlayerId)) {
+            $this->notifyAllPlayers(
+                "cardPlaying",
+                clienttranslate('${player_name} plays ${card_name} for one-off effect, which cannot be blocked because ${player_name} has a Queen in play'),
+                [
+                    "playerId" => $activePlayerId,
+                    "player_name" => $this->getPlayerNameById($activePlayerId),
+                    "card_name" => $card['name'],
+                    "i18n" => ['card_name'],
+                ]
+            );
+        }
+
         $this->executePlayCardEffect($activePlayerId, $notifArgs, $card, $targetCard, $targetPlayerId);
     }
 
@@ -476,6 +489,19 @@ trait ActionTrait
 
             $this->gamestate->setPlayersMultiactive($playerIdsThatCanBlock, 'complete', true);
         } else {
+            if ($this->dbGetPlayerShield($activePlayerId)) {
+                $this->notifyAllPlayers(
+                    "cardPlaying",
+                    clienttranslate('${player_name} plays ${card_name} to block a one-off effect, which cannot be blocked because ${player_name} has a Queen in play'),
+                    [
+                        "playerId" => $activePlayerId,
+                        "player_name" => $this->getPlayerNameById($activePlayerId),
+                        "card_name" => $card['name'],
+                        "i18n" => ['card_name'],
+                    ]
+                );
+            }
+
             if (count($blockableActionQueue) % 2 == 0) {
                 $this->notifyAllPlayers(
                     "effectBlocked",
@@ -552,6 +578,11 @@ trait ActionTrait
     public function playerIdsThatCanBlockEffect(int $activePlayerId, mixed $card)
     {
         if ($card != null && $card['effect_type'] != 'One-Off') {
+            return [];
+        }
+
+        // a Queen shields its owner's one-off effects from being blocked
+        if ($this->dbGetPlayerShield($activePlayerId)) {
             return [];
         }
 

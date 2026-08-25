@@ -36,8 +36,17 @@ trait CardsTrait
                 $dbCard['effect_type'] = $cardData['effect_type'];
             }
 
-            // point cards and permanent effects (except Queens) can be shielded
-            $dbCard['shieldable'] = $dbCard['type'] != 12;
+            if ($dbCard['type'] == 12 && $dbCard['location'] == 'effects') {
+                // a lone Queen doesn't protect itself; it takes another Queen to shield it
+                $queensInPlay = array_filter(
+                    $this->cards->getCardsInLocation('effects', $dbCard['location_arg']),
+                    fn($c) => (int)$c['type'] == 12
+                );
+                $dbCard['shieldable'] = count($queensInPlay) >= 2;
+            } else {
+                // point cards and other permanent effects can be shielded
+                $dbCard['shieldable'] = true;
+            }
             // the only effects that can be blocked by Queen are 2,9,Jack,Joker
             $dbCard['blockable_by_shield'] = in_array($dbCard['type'], [2, 9, 11, 15]);
 

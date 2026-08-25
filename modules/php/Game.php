@@ -341,18 +341,6 @@ class Game extends \Bga\GameFramework\Table
 
         $gameRuleSet = $this->getGameStateValue(K_RULE_SET);
         switch ($gameRuleSet) {
-            case RULESET_3_PLAYER:
-                $this->globals->set(RULE_USE_JOKERS, true);
-                $this->globals->set(RULE_TARGET_POINTS_SET, 3);
-                $this->globals->set(RULE_HAND_LIMIT, 7);
-                $this->globals->set(RULE_STARTING_HAND_SIZE_DEALER, 5);
-                $this->globals->set(RULE_STARTING_HAND_SIZE_PLAYER, 5);
-                $this->globals->set(RULE_DRAW_AND_PLAY_COUNT, 2);
-                $this->globals->set(RULE_RETURNED_CARD_UNPLAYABLE, true);
-                $this->globals->set(RULE_5_DISCARD_TO_DRAW, true);
-                $this->globals->set(RULE_5_DRAW_COUNT, 3);
-                $this->globals->set(RULE_9_TARGET_ANY, true);
-                break;
             case RULESET_TRADITIONAL:
                 if (3 == count($players)) {
                     $this->globals->set(RULE_USE_JOKERS, true);

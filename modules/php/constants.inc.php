@@ -42,11 +42,9 @@ define('K_PASS_COUNT', 'pass_count');
 
 define('RULESET_BALANCED', 0);
 define('RULESET_TRADITIONAL', 1);
-define('RULESET_3_PLAYER', 3);
 define('RULESET_NAMES', [
     0 => clienttranslate('Balanced'),
     1 => clienttranslate('Traditional'),
-    3 => clienttranslate('3-Player'),
 ]);
 
 define('RULE_FOURS_RANDOM', 'FOURS_RANDOM');

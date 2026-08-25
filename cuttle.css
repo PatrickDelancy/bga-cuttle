@@ -49,9 +49,6 @@
   cursor: zoom-in;
   margin-left: 10px;
 }
-#discardpile[data-empty=true] {
-  cursor: default;
-}
 
 #discardViewWrapper {
   background-color: #006400;

@@ -55,10 +55,6 @@
 #discardpile {
   cursor: zoom-in;
   margin-left: 10px;
-
-  &[data-empty=true] {
-    cursor: default;
-  }
 }
 
 #discardViewWrapper {

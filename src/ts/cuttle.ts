@@ -161,7 +161,7 @@ define([
                     })
                 );
                 CuttleCards.setCardStock('discardView', new BgaCards.LineStock(CuttleCards.manager, document.getElementById('discardView')));
-                discard.onCardClick = this.examineDiscardPile.bind(this);
+                document.getElementById('discardpile').onclick = this.examineDiscardPile.bind(this);
                 document.getElementById('discardViewClose').onclick = this.hideDiscardPile.bind(this);
 
                 if (gamedatas.discard)
@@ -276,6 +276,12 @@ define([
                     stateClass?.onUpdateActionButtons?.(stateArgs, isCurrentPlayerActive);
                 }
                 this.updatePageTitle();
+
+                window.setTimeout(() => {
+                    const stateClass = this.bga.states.getCurrentPlayerStateClass?.();
+                    const stateArgs = this.gamedatas.gamestate?.args || {};
+                    stateClass?.onUpdateActionButtons?.(stateArgs, this.isCurrentPlayerActive());
+                }, 0);
 
                 console.log("Ending game setup");
             },

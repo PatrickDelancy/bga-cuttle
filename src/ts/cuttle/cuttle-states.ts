@@ -46,11 +46,11 @@ let CuttleStates = {};
             const deck = CuttleCards.getCardStock('deck');
             if (deck.getCardNumber() > 0) {
                 deck.setSelectionMode('single');
-                this.game.addActionButton('actDrawCard-btn', _('Draw a card'), () => this.game.onDrawPileClick());
+                const drawButton = this.game.addActionButton('actDrawCard-btn', _('Draw a card'), () => this.game.onDrawPileClick());
 
                 const handLimit = CuttlePlayers.getHandLimit(CuttlePlayers.myId);
                 if (handLimit > 0 && CuttleCards.getCardStock('hand', CuttlePlayers.myId).getCards().length >= handLimit)
-                    dojo.addClass('actDrawCard-btn', 'disabled');
+                    drawButton?.classList.add('disabled');
                 return;
             }
 

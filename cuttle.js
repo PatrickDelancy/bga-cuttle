@@ -548,10 +548,10 @@ let CuttleStates = {};
             const deck = CuttleCards.getCardStock('deck');
             if (deck.getCardNumber() > 0) {
                 deck.setSelectionMode('single');
-                this.game.addActionButton('actDrawCard-btn', _('Draw a card'), () => this.game.onDrawPileClick());
+                const drawButton = this.game.addActionButton('actDrawCard-btn', _('Draw a card'), () => this.game.onDrawPileClick());
                 const handLimit = CuttlePlayers.getHandLimit(CuttlePlayers.myId);
                 if (handLimit > 0 && CuttleCards.getCardStock('hand', CuttlePlayers.myId).getCards().length >= handLimit)
-                    dojo.addClass('actDrawCard-btn', 'disabled');
+                    drawButton?.classList.add('disabled');
                 return;
             }
             const passCount = stateArgs.passCount || 0;
@@ -868,7 +868,7 @@ define([
                 shift: '0px'
             }));
             CuttleCards.setCardStock('discardView', new BgaCards.LineStock(CuttleCards.manager, document.getElementById('discardView')));
-            discard.onCardClick = this.examineDiscardPile.bind(this);
+            document.getElementById('discardpile').onclick = this.examineDiscardPile.bind(this);
             document.getElementById('discardViewClose').onclick = this.hideDiscardPile.bind(this);
             if (gamedatas.discard)
                 await discard.addCards(Object.values(gamedatas.discard));
@@ -957,6 +957,11 @@ define([
                 stateClass?.onUpdateActionButtons?.(stateArgs, isCurrentPlayerActive);
             }
             this.updatePageTitle();
+            window.setTimeout(() => {
+                const stateClass = this.bga.states.getCurrentPlayerStateClass?.();
+                const stateArgs = this.gamedatas.gamestate?.args || {};
+                stateClass?.onUpdateActionButtons?.(stateArgs, this.isCurrentPlayerActive());
+            }, 0);
             console.log("Ending game setup");
         },
         onCardClickedShowReason: function (card) {

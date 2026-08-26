@@ -1,6 +1,4 @@
 
-import { CuttleCards } from './cuttle-cards';
-
 export let CuttlePlayers: any = {
     myId: 0,
     players: {},
@@ -43,7 +41,4 @@ export let CuttlePlayers: any = {
     getHandLimit: function (playerId) {
         return this.handLimit;
     },
-    getPlayerHasSpyglass: function (playerId) {
-        return CuttleCards.getCardStock('effects', playerId)?.getCards().find(c => c.type == 8) != null;
-    }
 };

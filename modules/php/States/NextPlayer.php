@@ -7,6 +7,8 @@ namespace Bga\Games\cuttle\States;
 use Bga\GameFramework\StateType;
 use Bga\GameFramework\States\GameState;
 use Bga\Games\cuttle\Game;
+use Bga\Games\cuttle\States\EndRound;
+use Bga\Games\cuttle\States\PlayerChooseAction;
 
 class NextPlayer extends GameState
 {
@@ -15,13 +17,7 @@ class NextPlayer extends GameState
     ) {
         parent::__construct($game,
             id: 95,
-            type: StateType::GAME,
-            name: 'nextPlayer',
-            updateGameProgression: true,
-            transitions: [
-                'endRound' => 93,
-                'nextPlayer' => 10
-            ]
+            type: StateType::GAME
         );
     }
 
@@ -30,7 +26,7 @@ class NextPlayer extends GameState
         return [];
     }
 
-    public function onEnteringState(): void
+    public function onEnteringState(): string
     {
         $playerId = (int)$this->game->getActivePlayerId();
         $this->game->dbSetPlayerReturnedCardId($playerId, null);
@@ -40,7 +36,7 @@ class NextPlayer extends GameState
 
         $roundWinnerId = $this->game->dbGetCurrentRoundWinnerId();
         if ($this->game->stateGlobalsGet(\K_PASS_COUNT, 0) >= 3 || $roundWinnerId !== null) {
-            $this->game->stateNextState("endRound");
+            return EndRound::class;
         } else {
             $nextPlayer = $this->game->getPlayerAfter($playerId);
 
@@ -58,7 +54,7 @@ class NextPlayer extends GameState
                 }
             }
             $this->game->stateChangeActivePlayer($nextPlayer);
-            $this->game->stateNextState("nextPlayer");
+            return PlayerChooseAction::class;
         }
     }
 }

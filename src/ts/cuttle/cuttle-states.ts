@@ -14,6 +14,10 @@ export let CuttleStates: any = {};
             if (!this.game.cardStocksReady || !isCurrentPlayerActive || this.game.isReadOnly())
                 return;
 
+            this.setupSelection();
+        }
+
+        setupSelection() {
             const playerHand = CuttleCards.getCardStock('hand', CuttlePlayers.myId);
             const handCards = playerHand.getCards().map(c => CuttleCards.updateCardPlayability(c));
             const deck = CuttleCards.getCardStock('deck');
@@ -28,7 +32,6 @@ export let CuttleStates: any = {};
                 c.playability.playableForScuttle ||
                 c.playability.playableForEffect
             ));
-
         }
 
         onLeavingState() {
@@ -45,14 +48,7 @@ export let CuttleStates: any = {};
 
             const stateArgs = args?.args ?? args ?? {};
 
-            const playerHand = CuttleCards.getCardStock('hand', CuttlePlayers.myId);
-            const handCards = playerHand.getCards().map(c => CuttleCards.updateCardPlayability(c));
-            playerHand.onSelectionChange = this.game.onSelectionChangeChooseAction.bind(this.game);
-            playerHand.setSelectionMode('single', handCards.filter(c =>
-                c.playability.playableForPoints ||
-                c.playability.playableForScuttle ||
-                c.playability.playableForEffect
-            ));
+            this.setupSelection();
 
             const deck = CuttleCards.getCardStock('deck');
             if (deck.getCardNumber() > 0) {
@@ -132,7 +128,6 @@ export let CuttleStates: any = {};
                 }
             };
 
-            this.onUpdateActionButtons(args, isCurrentPlayerActive);
         }
 
         onLeavingState() {
@@ -170,12 +165,9 @@ export let CuttleStates: any = {};
 
             if (!this.game.cardStocksReady || this.game.isReadOnly())
                 return;
-
-            this.onPlayerActivationChange(args, isCurrentPlayerActive);
         }
 
         onPlayerActivationChange(args, isCurrentPlayerActive) {
-            this.onUpdateActionButtons(args, isCurrentPlayerActive);
         }
 
         onUpdateActionButtons(args, isCurrentPlayerActive) {
@@ -196,14 +188,11 @@ export let CuttleStates: any = {};
                     () => this.game.bga.actions.performAction('actBlockOneOff', { cardId: card.id }));
             }
             this.game.addActionButton('actAllowOneOff-btn', _('Allow'), () => {
-                this.game.stopActionTimer();
                 this.game.bga.actions.performAction('actAllowOneOff');
-            }, null, null, 'gray');
+            }, null, null, 'gray', this.game.getGameUserPreference(101) == 1 ? { pausable: true } : false);
 
             if (handCardsThatCanBlock.length == 0) {
                 this.game.bga.statusBar.setTitle(_('${you} do not have any 2\'s to block this effect'), {});
-                if (this.game.getGameUserPreference(101) == 1)
-                    this.game.startActionTimer('actAllowOneOff-btn', 12, 1);
             }
         }
     }

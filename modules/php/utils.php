@@ -4,34 +4,6 @@ namespace Bga\Games\cuttle;
 
 trait UtilsTrait
 {
-    private function getRandomKey(array $array)
-    {
-        $size = count($array);
-        if ($size == 0) {
-            trigger_error("getRandomKey(): Array is empty", E_USER_WARNING);
-            return null;
-        }
-        $rand = random_int(0, $size - 1);
-        $slice = array_slice($array, $rand, 1, true);
-        foreach ($slice as $key => $value) {
-            return $key;
-        }
-    }
-
-    private function getRandomValue(array $array)
-    {
-        $size = count($array);
-        if ($size == 0) {
-            trigger_error("getRandomValue(): Array is empty", E_USER_WARNING);
-            return null;
-        }
-        $rand = random_int(0, $size - 1);
-        $slice = array_slice($array, $rand, 1, true);
-        foreach ($slice as $key => $value) {
-            return $value;
-        }
-    }
-
     private function getRandomSlice(array $array, int $count)
     {
         $size = count($array);
@@ -58,29 +30,7 @@ trait UtilsTrait
 
     private function getPlayerIds()
     {
-        return array_keys(self::loadPlayersBasicInfos());
-    }
-
-    private function otherHandsRevealed($activePlayerId)
-    {
-        $playerIds = $this->getPlayerIds();
-        $playerIdsWithSpyglass = $this->dbGetPlayerIdsWithSpyglass();
-
-        if (count($playerIds) == 2 && in_array($activePlayerId, $playerIdsWithSpyglass))
-            return true;
-
-        // if all other players have 0 cards in hand
-        $cardCounts = $this->cards->countCardsByLocationArgs('hand');
-        $otherHandsEmpty = true;
-        foreach ($playerIds as $playerId) {
-            if ($playerId == $activePlayerId)
-                continue;
-            $otherHandsEmpty = $otherHandsEmpty && (!isset($cardCounts[$playerId]) || $cardCounts[$playerId] == 0);
-        }
-        if ($otherHandsEmpty)
-            return true;
-
-        return $this->allHandsVisibleToTable();
+        return array_keys($this->loadPlayersBasicInfos());
     }
 
     private function allHandsVisibleToTable()

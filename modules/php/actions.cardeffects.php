@@ -2,9 +2,13 @@
 
 namespace Bga\Games\cuttle;
 
+use Bga\Games\cuttle\States\NextForceDiscard;
+use Bga\Games\cuttle\States\NextPlayer;
+use Bga\Games\cuttle\States\PlayerFromStaging;
+
 trait ActionCardEffectsTrait
 {
-    private function executePlayCardEffect($activePlayerId, $notifArgs, $card, $targetCard, $targetPlayerId)
+    private function executePlayCardEffect($activePlayerId, $notifArgs, $card, $targetCard, $targetPlayerId): string
     {
         switch ($card['type']) {
             case 1:
@@ -20,7 +24,7 @@ trait ActionCardEffectsTrait
             case 4:
                 $this->playForceDiscard($activePlayerId, $notifArgs, $card, $targetPlayerId);
                 if (!$this->globals->get(RULE_FOURS_RANDOM, false)) {
-                    $nextState = "forceDiscard";
+                    $nextState = NextForceDiscard::class;
                 }
                 break;
             case 5:
@@ -31,7 +35,7 @@ trait ActionCardEffectsTrait
                 break;
             case 7:
                 $this->playRevealCardsPlay1($activePlayerId, $notifArgs, $card);
-                $nextState = "playFromStaging";
+                $nextState = PlayerFromStaging::class;
                 break;
             case 8:
                 $this->playRevealPlayerHand($activePlayerId, $notifArgs, $card);
@@ -59,7 +63,7 @@ trait ActionCardEffectsTrait
         }
         $this->globals->set(K_PASS_COUNT, 0);
         $this->bga->playerStats->inc('played_for_effect', 1, $activePlayerId);
-        $this->gamestate->nextState($nextState ?? "endTurn");
+        return $nextState ?? NextPlayer::class;
     }
 
     private function playScrapAllPointCards($activePlayerId, $notifArgs, $card)

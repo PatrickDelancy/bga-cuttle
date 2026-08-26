@@ -8,6 +8,7 @@ use Bga\GameFramework\StateType;
 use Bga\GameFramework\States\GameState;
 use Bga\GameFramework\States\PossibleAction;
 use Bga\Games\cuttle\Game;
+use Bga\Games\cuttle\States\NextPlayer;
 
 class PlayerFromStaging extends GameState
 {
@@ -17,16 +18,8 @@ class PlayerFromStaging extends GameState
         parent::__construct($game,
             id: 20,
             type: StateType::ACTIVE_PLAYER,
-            name: 'playerFromStaging',
             description: clienttranslate('${actplayer} must play one of the revealed cards'),
-            descriptionMyTurn: clienttranslate('${you} must play one of the revealed cards'),
-            transitions: [
-                'endTurn' => 95,
-                'playFromStaging' => 20,
-                'blockableEffect' => 11,
-                'forceDiscard' => 91,
-                'zombiePass' => 95,
-            ]
+            descriptionMyTurn: clienttranslate('${you} must play one of the revealed cards')
         );
     }
 
@@ -42,9 +35,9 @@ class PlayerFromStaging extends GameState
     }
 
     #[PossibleAction]
-    public function actPlayCardEffect(int $cardId, ?int $targetCardId, ?int $targetPlayerId, int $activePlayerId): void
+    public function actPlayCardEffect(int $cardId, ?int $targetCardId, ?int $targetPlayerId, int $activePlayerId): string
     {
-        $this->game->actPlayCardEffect($cardId, $targetCardId, $targetPlayerId);
+        return $this->game->actPlayCardEffect($cardId, $targetCardId, $targetPlayerId);
     }
 
     #[PossibleAction]
@@ -66,7 +59,7 @@ class PlayerFromStaging extends GameState
         if (count($cards) > 0)
             return $this->game->actPlayDiscard($cards[0]['id'], null, false);
         else
-            $this->game->stateNextState('endTurn');
+            return NextPlayer::class;
 
         return 'endTurn';
     }

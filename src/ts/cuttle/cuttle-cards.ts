@@ -39,6 +39,9 @@ export let CuttleCards: any = {
         return data;
     },
     getCardName: function (card) { return this.card_names[card?.type]; },
+    getPlayerHasSpyglass: function (playerId) {
+        return this.getCardStock('effects', playerId)?.getCards().some(c => c.type == 8) || false;
+    },
     // whether a card is protected by a Queen shield, based on the live cards currently in its stock
     // (a Queen doesn't protect itself, it takes another Queen in play to shield it)
     isCardShielded: function (card, allStockCards) {

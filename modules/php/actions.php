@@ -391,7 +391,7 @@ trait ActionTrait
             'targetCard' => $targetCard,
         ];
     }
-    public function actPlayCardEffect(int $cardId, ?int $targetCardId, ?int $targetPlayerId): void
+    public function actPlayCardEffect(int $cardId, ?int $targetCardId, ?int $targetPlayerId): string
     {
         [
             'activePlayerId' => $activePlayerId,
@@ -436,8 +436,7 @@ trait ActionTrait
                 ])
             );
 
-            $this->gamestate->nextState("blockableEffect");
-            return;
+            return \Bga\Games\cuttle\States\PlayersBlockOneOff::class;
         }
 
         if ($card['effect_type'] == 'One-Off' && $this->dbGetPlayerShield($activePlayerId)) {
@@ -453,10 +452,10 @@ trait ActionTrait
             );
         }
 
-        $this->executePlayCardEffect($activePlayerId, $notifArgs, $card, $targetCard, $targetPlayerId);
+        return $this->executePlayCardEffect($activePlayerId, $notifArgs, $card, $targetCard, $targetPlayerId);
     }
 
-    public function actBlockOneOff(int $cardId): string
+    public function actBlockOneOff(int $cardId): void
     {
         $activePlayerId = (int)$this->getCurrentPlayerId();
 
@@ -492,8 +491,8 @@ trait ActionTrait
                 ]
             );
 
-            $this->gamestate->setPlayersMultiactive($playerIdsThatCanBlock, 'complete', true);
-            return PlayersBlockOneOff::class;
+            $this->gamestate->setPlayersMultiactive($playerIdsThatCanBlock, CompleteBlockableEffect::class, true);
+            return;
         } else {
             if ($this->dbGetPlayerShield($activePlayerId)) {
                 $this->bga->notify->all(
@@ -520,7 +519,8 @@ trait ActionTrait
                     ]
                 );
 
-                return CompleteBlockableEffect::class;
+                $this->gamestate->setAllPlayersNonMultiactive(CompleteBlockableEffect::class);
+                return;
             } else {
                 $this->bga->notify->all(
                     "effectAllowed",
@@ -533,11 +533,12 @@ trait ActionTrait
                     ]
                 );
 
-                return CompleteBlockableEffect::class;
+                $this->gamestate->setAllPlayersNonMultiactive(CompleteBlockableEffect::class);
+                return;
             }
         }
     }
-    public function actAllowOneOff(): string
+    public function actAllowOneOff(): void
     {
         $activePlayerId = $this->getCurrentPlayerId();
 
@@ -550,7 +551,7 @@ trait ActionTrait
             ]
         );
 
-        return CompleteBlockableEffect::class;
+        $this->gamestate->setPlayerNonMultiactive($activePlayerId, CompleteBlockableEffect::class);
     }
 
     public function actPass(?bool $zombiePass): string
@@ -594,23 +595,10 @@ trait ActionTrait
 
         $playerIds = $this->getPlayerIds();
         $playerIdsThatCanBlock = [];
-        $blockableActionQueue = $this->globals->get('blockable_action_queue', []);
-        $otherHandsRevealed = $this->otherHandsRevealed($activePlayerId);
 
         foreach ($playerIds as $playerId) {
             if ($playerId == $activePlayerId) continue;
-
-            // if hand is hidden OR player has a 2, then they should be given the chance to block a one-off effect
-            if ($otherHandsRevealed) {
-                $handCards = $this->cards->getCardsInLocation('hand', $playerId);
-                foreach (array_filter($handCards, fn($c) => $c['type'] == 2) as $handCard) {
-                    if (count(array_filter($blockableActionQueue, fn($a) => $a['cardId'] == $handCard['id'])) == 0) {
-                        $playerIdsThatCanBlock[] = $playerId;
-                    }
-                }
-            } else {
-                $playerIdsThatCanBlock[] = $playerId;
-            }
+            $playerIdsThatCanBlock[] = $playerId;
         }
 
         return $playerIdsThatCanBlock;

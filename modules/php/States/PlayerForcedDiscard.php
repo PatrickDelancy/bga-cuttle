@@ -8,6 +8,7 @@ use Bga\GameFramework\StateType;
 use Bga\GameFramework\States\GameState;
 use Bga\GameFramework\States\PossibleAction;
 use Bga\Games\cuttle\Game;
+use Bga\Games\cuttle\States\NextFinishForcedDiscard;
 
 class PlayerForcedDiscard extends GameState
 {
@@ -17,12 +18,8 @@ class PlayerForcedDiscard extends GameState
         parent::__construct($game,
             id: 30,
             type: StateType::ACTIVE_PLAYER,
-            name: 'playerForcedDiscard',
-            description: clienttranslate('${actplayer} must choose 2 cards to discard'),
-            descriptionMyTurn: clienttranslate('${you} must choose 2 cards to discard'),
-            transitions: [
-                'endTurn' => 92,
-            ]
+            description: clienttranslate('${actplayer} must choose cards to discard'),
+            descriptionMyTurn: clienttranslate('${you} must choose cards to discard')
         );
     }
 
@@ -46,7 +43,7 @@ class PlayerForcedDiscard extends GameState
         else if (count($cards) === 1)
             return $this->game->actPlayDiscard($cards[0]['id'], null, true);
         else
-            $this->game->stateNextState('endTurn');
+            return NextFinishForcedDiscard::class;
 
         return 'endTurn';
     }

@@ -7,6 +7,7 @@ namespace Bga\Games\cuttle\States;
 use Bga\GameFramework\StateType;
 use Bga\GameFramework\States\GameState;
 use Bga\Games\cuttle\Game;
+use Bga\Games\cuttle\States\NewRound;
 
 class EndRound extends GameState
 {
@@ -15,13 +16,7 @@ class EndRound extends GameState
     ) {
         parent::__construct($game,
             id: 93,
-            type: StateType::GAME,
-            name: 'endRound',
-            updateGameProgression: true,
-            transitions: [
-                'newRound' => 94,
-                'endGame' => 99
-            ]
+            type: StateType::GAME
         );
     }
 
@@ -30,7 +25,7 @@ class EndRound extends GameState
         return [];
     }
 
-    public function onEnteringState(): void
+    public function onEnteringState(): string|int
     {
         $currentRound = $this->game->stateGlobalsGet(\K_ROUND_NUMBER);
         $roundWinnerId = $this->game->dbGetCurrentRoundWinnerId();
@@ -63,14 +58,14 @@ class EndRound extends GameState
         }
 
         if ($score >= $winningScore) {
-            $this->game->stateNextState("endGame");
+            return 99;
         } else {
             // rotate dealer for the next round
             $dealerId = $this->game->stateGlobalsGet(\K_DEALER_ID);
             $nextDealerId = $this->game->getPlayerAfter($dealerId);
             $this->game->stateGlobalsSet(\K_DEALER_ID, $nextDealerId);
 
-            $this->game->stateNextState("newRound");
+            return NewRound::class;
         }
     }
 }

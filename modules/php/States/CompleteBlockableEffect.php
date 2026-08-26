@@ -15,13 +15,7 @@ class CompleteBlockableEffect extends GameState
     ) {
         parent::__construct($game,
             id: 12,
-            type: StateType::GAME,
-            name: 'completeBlockableEffect',
-            transitions: [
-                'playFromStaging' => 20,
-                'forceDiscard' => 91,
-                'endTurn' => 95
-            ]
+            type: StateType::GAME
         );
     }
 
@@ -30,7 +24,7 @@ class CompleteBlockableEffect extends GameState
         return [];
     }
 
-    public function onEnteringState(): void
+    public function onEnteringState(): string
     {
         $blockableActionQueue = $this->game->stateGlobalsGet('blockable_action_queue');
         [
@@ -59,7 +53,8 @@ class CompleteBlockableEffect extends GameState
             ]);
 
             $this->game->stateChangeActivePlayer($originalActionPlayerId);
-            $this->game->stateNextState("endTurn");
+            $this->game->stateGlobalsDelete('blockable_action_queue');
+            return \Bga\Games\cuttle\States\NextPlayer::class;
         } else {
             // allow original effect
             $targetCard = null;
@@ -70,9 +65,9 @@ class CompleteBlockableEffect extends GameState
             $this->game->stateMoveCardsToDiscard($moveToDiscard);
 
             $this->game->stateChangeActivePlayer($originalActionPlayerId);
-            $this->game->stateExecutePlayCardEffect($originalActionPlayerId, ['moveToDiscard' => $moveToDiscard], $card, $targetCard, $targetPlayerId);
+            $nextState = $this->game->stateExecutePlayCardEffect($originalActionPlayerId, ['moveToDiscard' => $moveToDiscard], $card, $targetCard, $targetPlayerId);
+            $this->game->stateGlobalsDelete('blockable_action_queue');
+            return $nextState;
         }
-
-        $this->game->stateGlobalsDelete('blockable_action_queue');
     }
 }

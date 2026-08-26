@@ -7,6 +7,7 @@ namespace Bga\Games\cuttle\States;
 use Bga\GameFramework\StateType;
 use Bga\GameFramework\States\GameState;
 use Bga\Games\cuttle\Game;
+use Bga\Games\cuttle\States\PlayerChooseAction;
 
 class NewRound extends GameState
 {
@@ -15,10 +16,7 @@ class NewRound extends GameState
     ) {
         parent::__construct($game,
             id: 94,
-            type: StateType::GAME,
-            name: 'newRound',
-            updateGameProgression: true,
-            transitions: ['' => 10]
+            type: StateType::GAME
         );
     }
 
@@ -27,7 +25,7 @@ class NewRound extends GameState
         return [];
     }
 
-    public function onEnteringState(): void
+    public function onEnteringState(): string
     {
         $this->game->stateGlobalsInc(\K_ROUND_NUMBER, 1);
         $this->game->stateGlobalsSet(\K_PASS_COUNT, 0);
@@ -76,6 +74,6 @@ class NewRound extends GameState
         }
 
         $this->game->stateChangeActivePlayer($this->game->getPlayerAfter($dealerId));
-        $this->game->stateNextState("");
+        return PlayerChooseAction::class;
     }
 }

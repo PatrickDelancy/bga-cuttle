@@ -17,12 +17,8 @@ class PlayersBlockOneOff extends GameState
         parent::__construct($game,
             id: 11,
             type: StateType::MULTIPLE_ACTIVE_PLAYER,
-            name: 'playersBlockOneOff',
-            description: clienttranslate('Players may block one-off effect'),
-            descriptionMyTurn: clienttranslate('${actingPlayerName} is playing a one-off effect, ${you} may block or allow it'),
-            transitions: [
-                'complete' => 12,
-            ]
+            description: clienttranslate('${otherplayer} is playing a one-off effect; other players may block or allow it'),
+            descriptionMyTurn: clienttranslate('${you} may block or allow this effect')
         );
     }
 
@@ -30,15 +26,20 @@ class PlayersBlockOneOff extends GameState
     {
         $actions = $this->game->stateGlobalsGet('blockable_action_queue', []);
         $actingPlayerName = '';
+        $actingPlayerId = null;
         foreach ($actions as &$action) {
             if (isset($action['cardId']))
             $action['card'] = $this->game->stateGetCardById($action['cardId']);
 
+            $actingPlayerId = $action['activePlayerId'];
             $actingPlayerName = $this->game->getPlayerNameById($action['activePlayerId']);
         }
         return [
             'blockableActions' => $actions,
+            'actingPlayerId' => $actingPlayerId,
             'actingPlayerName' => $actingPlayerName,
+            'otherplayer_id' => $actingPlayerId,
+            'otherplayer' => $actingPlayerName,
         ];
     }
 
@@ -50,27 +51,27 @@ class PlayersBlockOneOff extends GameState
         $playerIdsThatCanBlock = $this->game->playerIdsThatCanBlockEffect($activePlayerId, null);
 
         if (count($playerIdsThatCanBlock) > 0) {
-            $this->game->stateSetPlayersMultiactive($playerIdsThatCanBlock, 'complete', true);
+            $this->game->stateSetPlayersMultiactive($playerIdsThatCanBlock, CompleteBlockableEffect::class, true);
         } else {
-            $this->game->stateSetAllPlayersNonMultiactive('complete');
+            $this->game->stateSetAllPlayersNonMultiactive(CompleteBlockableEffect::class);
         }
     }
 
     #[PossibleAction]
-    public function actBlockOneOff(int $cardId, int $currentPlayerId): string
+    public function actBlockOneOff(int $cardId, int $currentPlayerId): void
     {
-        return $this->game->actBlockOneOff($cardId);
+        $this->game->actBlockOneOff($cardId);
     }
 
     #[PossibleAction]
-    public function actAllowOneOff(int $currentPlayerId): string
+    public function actAllowOneOff(int $currentPlayerId): void
     {
-        return $this->game->actAllowOneOff();
+        $this->game->actAllowOneOff();
     }
 
-    public function zombie(int $playerId): string
+    public function zombie(int $playerId): void
     {
         // Default zombie action: allow the effect
-        return $this->actAllowOneOff($playerId);
+        $this->actAllowOneOff($playerId);
     }
 }

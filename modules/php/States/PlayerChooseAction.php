@@ -17,18 +17,9 @@ class PlayerChooseAction extends GameState
         parent::__construct($game,
             id: 10,
             type: StateType::ACTIVE_PLAYER,
-            name: 'playerChooseAction',
             description: clienttranslate('${actplayer} must choose an action'),
             descriptionMyTurn: clienttranslate('${you} must choose an action'),
-            updateGameProgression: true,
-            transitions: [
-                'endTurn' => 95,
-                'pass' => 95,
-                'playFromStaging' => 20,
-                'blockableEffect' => 11,
-                'forceDiscard' => 91,
-                'zombiePass' => 95,
-            ]
+            updateGameProgression: true
         );
     }
 
@@ -44,9 +35,9 @@ class PlayerChooseAction extends GameState
     }
 
     #[PossibleAction]
-    public function actPlayCardEffect(int $cardId, ?int $targetCardId, ?int $targetPlayerId, int $activePlayerId): void
+    public function actPlayCardEffect(int $cardId, ?int $targetCardId, ?int $targetPlayerId, int $activePlayerId): string
     {
-        $this->game->actPlayCardEffect($cardId, $targetCardId, $targetPlayerId);
+        return $this->game->actPlayCardEffect($cardId, $targetCardId, $targetPlayerId);
     }
 
     #[PossibleAction]

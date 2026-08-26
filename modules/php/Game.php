@@ -25,7 +25,6 @@ use Bga\Games\cuttle\States\NewRound;
 require_once('constants.inc.php');
 require_once('utils.php');
 require_once('objects/card.php');
-require_once('states.php');
 require_once('db.php');
 require_once('actions.php');
 require_once('cards.php');
@@ -75,7 +74,7 @@ class Game extends \Bga\GameFramework\Table
 
     public function stateGetPlayerIds(): array
     {
-        return array_keys(self::loadPlayersBasicInfos());
+        return array_keys($this->loadPlayersBasicInfos());
     }
 
     public function stateMoveAllCardsToDeck(): void
@@ -136,24 +135,19 @@ class Game extends \Bga\GameFramework\Table
         $this->gamestate->changeActivePlayer((int)$playerId);
     }
 
-    public function stateNextState(string $transition): void
+    public function stateSetPlayersMultiactive(array $playerIds, string $nextState, bool $exclusive = true): void
     {
-        $this->gamestate->nextState($transition);
+        $this->gamestate->setPlayersMultiactive(array_map(fn($id) => (int)$id, $playerIds), $nextState, $exclusive);
     }
 
-    public function stateSetPlayersMultiactive(array $playerIds, string $transition, bool $exclusive = true): void
+    public function stateSetAllPlayersNonMultiactive(string $nextState): void
     {
-        $this->gamestate->setPlayersMultiactive(array_map(fn($id) => (int)$id, $playerIds), $transition, $exclusive);
+        $this->gamestate->setAllPlayersNonMultiactive($nextState);
     }
 
-    public function stateSetAllPlayersNonMultiactive(string $transition): void
+    public function stateExecutePlayCardEffect(int|string $activePlayerId, array $notifArgs, array $card, ?array $targetCard, int|string|null $targetPlayerId): string
     {
-        $this->gamestate->setAllPlayersNonMultiactive($transition);
-    }
-
-    public function stateExecutePlayCardEffect(int|string $activePlayerId, array $notifArgs, array $card, ?array $targetCard, int|string|null $targetPlayerId): void
-    {
-        $this->executePlayCardEffect((int)$activePlayerId, $notifArgs, $card, $targetCard, $targetPlayerId === null ? null : (int)$targetPlayerId);
+        return $this->executePlayCardEffect((int)$activePlayerId, $notifArgs, $card, $targetCard, $targetPlayerId === null ? null : (int)$targetPlayerId);
     }
 
     /**

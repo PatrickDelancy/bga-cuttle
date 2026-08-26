@@ -7,6 +7,7 @@ namespace Bga\Games\cuttle\States;
 use Bga\GameFramework\StateType;
 use Bga\GameFramework\States\GameState;
 use Bga\Games\cuttle\Game;
+use Bga\Games\cuttle\States\PlayerForcedDiscard;
 
 class NextForceDiscard extends GameState
 {
@@ -15,9 +16,7 @@ class NextForceDiscard extends GameState
     ) {
         parent::__construct($game,
             id: 91,
-            type: StateType::GAME,
-            name: 'nextForceDiscard',
-            transitions: ['' => 30]
+            type: StateType::GAME
         );
     }
 
@@ -26,7 +25,7 @@ class NextForceDiscard extends GameState
         return [];
     }
 
-    public function onEnteringState(): void
+    public function onEnteringState(): string
     {
         $playerId = (int)$this->game->getActivePlayerId();
         $this->game->giveExtraTime($playerId);
@@ -40,6 +39,6 @@ class NextForceDiscard extends GameState
         }
 
         $this->game->stateChangeActivePlayer($discardTargetPlayer);
-        $this->game->stateNextState("");
+        return PlayerForcedDiscard::class;
     }
 }

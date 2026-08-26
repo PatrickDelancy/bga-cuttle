@@ -376,19 +376,14 @@ class Game extends \Bga\GameFramework\Table
         $this->bga->tableStats->init('turns_count', 0);
         $this->bga->tableStats->init('tied_rounds_count', 0);
 
-        /**
-         * Setup deck
-         */
-        $cards = array();
-        // $suits = array( "club", "diamond", "heart", "spade" );
-        for ($suit_id = 1; $suit_id <= 4; $suit_id++) {
+        $cards = [];
+        for ($suitId = 1; $suitId <= 4; $suitId++) {
             for ($value = 1; $value <= 13; $value++) {
-                $cards[] = array('type_arg' => $suit_id, 'type' => $value, 'nbr' => 1);
+                $cards[] = ['type_arg' => $suitId, 'type' => $value, 'nbr' => 1];
             }
         }
-        // only add jokers for alternative rule set
         if ($this->globals->get(RULE_USE_JOKERS)) {
-            array_push($cards, array('type_arg' => 2, 'type' => 15, 'nbr' => 2));
+            $cards[] = ['type_arg' => 2, 'type' => 15, 'nbr' => 2];
         }
 
         $this->cards->createCards($cards, 'deck');
@@ -402,63 +397,9 @@ class Game extends \Bga\GameFramework\Table
         $this->bga->playerStats->init('played_for_effect', 0);
         $this->bga->playerStats->init('played_for_discard', 0);
 
-        // Activate first player once everything has been initialized and ready.
         $this->activeNextPlayer();
         $this->globals->set(K_DEALER_ID, $this->getNextPlayerTable()[0]);
 
-        // Return the initial game state (NewRound - first non-reserved state)
         return NewRound::class;
-    }
-
-    /**
-     * This method is called each time it is the turn of a player who has quit the game (= "zombie" player).
-     * You can do whatever you want in order to make sure the turn of this player ends appropriately
-     * (ex: pass).
-     *
-     * Important: your zombie code will be called when the player leaves the game. This action is triggered
-     * from the main site and propagated to the gameserver from a server, not from a browser.
-     * As a consequence, there is no current player associated to this action. In your zombieTurn function,
-     * you must _never_ use `getCurrentPlayerId()` or `getCurrentPlayerName()`, otherwise it will fail with a
-     * "Not logged" error message.
-     *
-     * @param array{ type: string, name: string } $state
-     * @param int $active_player
-     * @return void
-     * @throws feException if the zombie mode is not supported at this game state.
-     */
-    protected function zombieTurn(array $state, int $active_player): void
-    {
-        $state_name = $state["name"];
-
-        //if ($state["type"] === "activeplayer") {
-        switch ($state_name) {
-            case "playerForcedDiscard":
-                $cards = $this->getCards($this->cards->getCardsInLocation('hand', $active_player));
-                if (count($cards) >= 2) {
-                    $this->actPlayDiscard($cards[0]['id'], $cards[1]['id'], true);
-                } else if (count($cards) >= 1) {
-                    $this->actPlayDiscard($cards[0]['id'], null, true);
-                } else {
-                    $this->gamestate->nextState("endTurn");
-                }
-                break;
-            case "playersBlockOneOff":
-                $this->actAllowOneOff();
-                break;
-            default:
-                $this->actPass(true);
-                break;
         }
-
-        return;
-        // }
-
-        // Make sure player is in a non-blocking status for role turn.
-        // if ($state["type"] === "multipleactiveplayer") {
-        //     $this->gamestate->setPlayerNonMultiactive($active_player, 'zombiePass');
-        //     return;
-        // }
-
-        throw new \Bga\GameFramework\SystemException("Zombie mode not supported at this game state: \"{$state_name}\".");
     }
-}

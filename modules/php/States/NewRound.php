@@ -7,7 +7,6 @@ namespace Bga\Games\cuttle\States;
 use Bga\GameFramework\StateType;
 use Bga\GameFramework\States\GameState;
 use Bga\Games\cuttle\Game;
-use Bga\Games\cuttle\States\PlayerChooseAction;
 
 class NewRound extends GameState
 {

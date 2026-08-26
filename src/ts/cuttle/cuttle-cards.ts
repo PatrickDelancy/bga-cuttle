@@ -67,7 +67,7 @@ export let CuttleCards: any = {
             this.refreshQueenShields(playerId);
         }
     },
-    createCardManager: function (BgaAnimations, BgaCards) {
+    createCardManager: function (BgaAnimations, BgaCards, gameui) {
         const animations = [BgaAnimations, BgaAnimations.BgaAnimations, BgaAnimations.default]
             .find(module => typeof module?.Manager == 'function');
         const cards = [BgaCards, BgaCards.BgaCards, BgaCards.default]
@@ -76,7 +76,7 @@ export let CuttleCards: any = {
             throw new Error('Unable to load the official BgaAnimations/BgaCards managers');
 
         const animationManager = new animations.Manager({
-            animationsActive: () => window.gameui.bgaAnimationsActive(),
+            animationsActive: () => gameui.bgaAnimationsActive(),
         });
         this.manager = new cards.Manager({
             animationManager,
@@ -100,7 +100,7 @@ export let CuttleCards: any = {
 
                 const tooltipHtml = this.getCardInfoMarkup(card);
                 if (tooltipHtml) {
-                    window.gameui.addTooltipHtml(div.id, tooltipHtml, 500);
+                    gameui.addTooltipHtml(div.id, tooltipHtml, 500);
                 }
             },
             setupBackDiv: (card, div) => {
@@ -154,14 +154,13 @@ export let CuttleCards: any = {
             cardData.effect_help ? '<div>' + _('*Effect*: ${effect_help}') + '</div>' : '',
             '</div>'
         );
-        return dojo.string.substitute(
-            bga_format(_(markup), { '*': (t) => '<b>' + t + '</b>' }),
-            {
-                name: cardData?.name,
-                points: cardData?.points,
-                effect_type: cardData?.effect_type,
-                effect_help: cardData?.effect_help
-            });
+        return bga_format(_(markup), {
+            '*': (t) => '<b>' + t + '</b>',
+            name: () => cardData?.name || '',
+            points: () => String(cardData?.points || ''),
+            effect_type: () => cardData?.effect_type || '',
+            effect_help: () => cardData?.effect_help || ''
+        });
     },
     setCardStock: function (name, playerId, stock) {
         if (typeof (playerId) == 'object') {

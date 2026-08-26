@@ -62,15 +62,15 @@ this.bga.states.restoreServerGameState();
         this.bga = bga;
         console.log('cuttle constructor');
         this.stateHandlers = {
-            PlayerChooseAction: new CuttleStates.PlayerChooseAction(this, this.bga),
-            PlayerFromStaging: new CuttleStates.PlayerFromStaging(this, this.bga),
-            PlayerForcedDiscard: new CuttleStates.PlayerForcedDiscard(this, this.bga),
-            PlayersBlockOneOff: new CuttleStates.PlayersBlockOneOff(this, this.bga),
-            client_chooseCardAction: new CuttleStates.ChooseCardAction(this, this.bga),
-            client_confirmScuttle_playerChooseAction: new CuttleStates.ConfirmScuttle(this, this.bga),
-            client_confirmScuttle_playerFromStaging: new CuttleStates.ConfirmScuttle(this, this.bga),
-            client_confirmEffect_playerChooseAction: new CuttleStates.ConfirmEffect(this, this.bga, 'client_confirmEffect_playerChooseAction'),
-            client_confirmEffect_playerFromStaging: new CuttleStates.ConfirmEffect(this, this.bga, 'client_confirmEffect_playerFromStaging'),
+            PlayerChooseAction: new CuttleStates.PlayerChooseAction(this),
+            PlayerFromStaging: new CuttleStates.PlayerFromStaging(this),
+            PlayerForcedDiscard: new CuttleStates.PlayerForcedDiscard(this),
+            PlayersBlockOneOff: new CuttleStates.PlayersBlockOneOff(this),
+            client_chooseCardAction: new CuttleStates.ChooseCardAction(this),
+            client_confirmScuttle_playerChooseAction: new CuttleStates.ConfirmScuttle(this),
+            client_confirmScuttle_playerFromStaging: new CuttleStates.ConfirmScuttle(this),
+            client_confirmEffect_playerChooseAction: new CuttleStates.ConfirmEffect(this, 'client_confirmEffect_playerChooseAction'),
+            client_confirmEffect_playerFromStaging: new CuttleStates.ConfirmEffect(this, 'client_confirmEffect_playerFromStaging'),
         };
         for (const [stateName, stateHandler] of Object.entries(this.stateHandlers))
             this.bga.states.register(stateName, stateHandler);
@@ -121,7 +121,7 @@ this.bga.states.restoreServerGameState();
 
         const BgaAnimations = await importEsmLib('bga-animations', '1.x');
         const BgaCards = await importEsmLib('bga-cards', '1.x');
-        CuttleCards.createCardManager(BgaAnimations, BgaCards);
+        CuttleCards.createCardManager(BgaAnimations, BgaCards, this.bga.gameui);
 
         CuttlePlayers.setup(gamedatas);
         CuttleCards.setup(gamedatas);
@@ -138,11 +138,11 @@ this.bga.states.restoreServerGameState();
             .values(cardData as Record<string, any>)
             .map(v => `<tr><td>${_(v.name || '-')}</td><td>${_(v.points || '-')}</td><td>${_(v.effect_type || '-')}</td><td style="text-align: left;">${_(v.effect_help || '-')}</td></tr>`)
             .join('');
-        let rulesSetLabel = dojo.string.substitute(_('${rulesSetName} Rules'), { rulesSetName: _(CuttleRules.rulesSetName) });
+        let rulesSetLabel = this.bga.gameui.format_string(_('${rulesSetName} Rules'), { rulesSetName: _(CuttleRules.rulesSetName) });
         let rulesOptionsLabel = (CuttleRules.foursRandom ? `<span title="${_('Discards from 4 One-Off effect are random')}"><i class="fa6-solid fa6-4"></i><i class="fa6-solid fa6-shuffle"></i></span>` : '')
             + (CuttleRules.deckNines ? `<span title="${_('9 One-Off effect moves cards to draw pile')}"><i class="fa6-solid fa6-9"></i><i class="fa6-solid fa6-right-to-bracket"></i></span>` : '')
         let rulesSummary = `
-            <p>${dojo.string.substitute(_('First to ${target_points} points wins the round.'), { target_points: CuttleRules.targetKingPoints[0] })}</p>
+                    <p>${this.bga.gameui.format_string(_('First to ${target_points} points wins the round.'), { target_points: CuttleRules.targetKingPoints[0] })}</p>
             <p>${_('On your turn, draw a card or play a card for 1) points, 2) scuttle, or 3) effect.')}</p>
             <p><b>${_('Scuttling')}:</b>${_('Use a point card from your hand to discard a lower-value point card from in front of your opponent. For cards with the same number value, the stronger suit wins (♠ > ♡ > ♢ > ♣).')}</p>
             <p><b>${_('Points or Effect')}:</b>${_('Card points and effects are summarized in the following table.')}</p>
@@ -153,7 +153,7 @@ this.bga.states.restoreServerGameState();
             <div id="commonTable">
                 <div id="piles">
                     ${CuttleRules.winningScore > 1
-                ? `<div id="roundMarker">${dojo.string.substitute(
+                        ? `<div id="roundMarker">${this.bga.gameui.format_string(
                     _('Round ${current_round} (First to ${winning_score})'),
                     {
                         current_round: gamedatas.current_round,
@@ -405,7 +405,7 @@ this.bga.states.restoreServerGameState();
                         CuttleCards.manager.getCardElement(card).appendChild(cardCommandsDiv);
                         if (interaction.cardData.effect_instruct) {
                             this.addActionButton('actConfirmEffectInstruct', _(interaction.cardData.effect_instruct), null, 'cardCommands', false, 'gray');
-                            dojo.addClass('actConfirmEffectInstruct', 'disabled');
+                                    document.getElementById('actConfirmEffectInstruct')?.classList.add('disabled');
                         }
                         const cancelEffect = () => {
                             this.resetCardCommands();
@@ -426,7 +426,7 @@ this.bga.states.restoreServerGameState();
                         CuttleCards.manager.getCardElement(card).appendChild(cardCommandsDiv);
                         if (interaction.cardData.effect_instruct) {
                             this.addActionButton('actConfirmEffectInstruct', _(interaction.cardData.effect_instruct), null, 'cardCommands', false, 'gray');
-                            dojo.addClass('actConfirmEffectInstruct', 'disabled');
+                                    document.getElementById('actConfirmEffectInstruct')?.classList.add('disabled');
                         }
                         const cancelEffect = () => {
                             this.resetCardCommands();
@@ -447,7 +447,7 @@ this.bga.states.restoreServerGameState();
                         CuttleCards.manager.getCardElement(card).appendChild(cardCommandsDiv);
                         if (interaction.cardData.effect_instruct) {
                             this.addActionButton('actConfirmEffectInstruct', _(interaction.cardData.effect_instruct), null, 'cardCommands', false, 'gray');
-                            dojo.addClass('actConfirmEffectInstruct', 'disabled');
+                                    document.getElementById('actConfirmEffectInstruct')?.classList.add('disabled');
                         }
                         const cancelEffect = () => {
                             this.resetCardCommands();
@@ -474,7 +474,7 @@ this.bga.states.restoreServerGameState();
 
                     if (interaction.cardData.effect_instruct) {
                         this.addActionButton('actConfirmEffectInstruct', _(interaction.cardData.effect_instruct), null, 'cardCommands', false, 'gray');
-                        dojo.addClass('actConfirmEffectInstruct', 'disabled');
+                                document.getElementById('actConfirmEffectInstruct')?.classList.add('disabled');
                     }
                     const cancelEffect = () => {
                         this.resetCardCommands();
@@ -498,7 +498,7 @@ this.bga.states.restoreServerGameState();
                         CuttleCards.manager.getCardElement(card).appendChild(cardCommandsDiv);
                         if (interaction.cardData.effect_instruct) {
                             this.addActionButton('actConfirmEffectInstruct', _(interaction.cardData.effect_instruct), null, 'cardCommands', false, 'gray');
-                            dojo.addClass('actConfirmEffectInstruct', 'disabled');
+                                    document.getElementById('actConfirmEffectInstruct')?.classList.add('disabled');
                         }
                         const cancelEffect = () => {
                             this.resetCardCommands();
@@ -519,7 +519,7 @@ this.bga.states.restoreServerGameState();
                         CuttleCards.manager.getCardElement(card).appendChild(cardCommandsDiv);
                         if (interaction.cardData.effect_instruct) {
                             this.addActionButton('actConfirmEffectInstruct', _(interaction.cardData.effect_instruct), null, 'cardCommands', false, 'gray');
-                            dojo.addClass('actConfirmEffectInstruct', 'disabled');
+                                    document.getElementById('actConfirmEffectInstruct')?.classList.add('disabled');
                         }
                         const cancelEffect = () => {
                             this.resetCardCommands();
@@ -540,7 +540,7 @@ this.bga.states.restoreServerGameState();
                         CuttleCards.manager.getCardElement(card).appendChild(cardCommandsDiv);
                         if (interaction.cardData.effect_instruct) {
                             this.addActionButton('actConfirmEffectInstruct', _(interaction.cardData.effect_instruct), null, 'cardCommands', false, 'gray');
-                            dojo.addClass('actConfirmEffectInstruct', 'disabled');
+                                    document.getElementById('actConfirmEffectInstruct')?.classList.add('disabled');
                         }
                         const cancelEffect = () => {
                             this.resetCardCommands();
@@ -563,7 +563,7 @@ this.bga.states.restoreServerGameState();
                     CuttleCards.manager.getCardElement(card).appendChild(cardCommandsDiv);
                     if (interaction.cardData.effect_instruct) {
                         this.addActionButton('actConfirmEffectInstruct', _(interaction.cardData.effect_instruct), null, 'cardCommands', false, 'gray');
-                        dojo.addClass('actConfirmEffectInstruct', 'disabled');
+                            document.getElementById('actConfirmEffectInstruct')?.classList.add('disabled');
                     }
                     const cancelEffect = () => {
                         this.resetCardCommands();
@@ -616,13 +616,13 @@ this.bga.states.restoreServerGameState();
 
         if (card.playability.playableForPoints)
             this.addActionButton('actPointCard',
-                dojo.string.substitute(_('Play for ${points} Point(s)'), { points: CuttleCards.getCardData(card)?.points }),
+                this.bga.gameui.format_string(_('Play for ${points} Point(s)'), { points: CuttleCards.getCardData(card)?.points }),
                 () => this.playCardForPoints(card), 'cardCommands', false, 'blue');
 
         if (card.points > 0) {
             this.addActionButton('actScuttleCard', _('Scuttle a Point Card'), () => this.playCardForScuttle(card), 'cardCommands', false, 'blue');
             if (!card.playability.playableForScuttle) {
-                dojo.addClass('actScuttleCard', 'disabled');
+                        document.getElementById('actScuttleCard')?.classList.add('disabled');
                 if (card.playability.scuttle_reason)
                     this.bga.gameui.addTooltip('actScuttleCard', _(card.playability.scuttle_reason), '');
             }
@@ -631,10 +631,10 @@ this.bga.states.restoreServerGameState();
         if (card.effect_type) {
             const cardData = CuttleCards.getCardData(card);
             this.addActionButton('actEffectCard',
-                dojo.string.substitute(_(cardData?.effect || 'Play for Effect'), { effect_type: cardData?.effect_type }),
+                this.bga.gameui.format_string(_(cardData?.effect || 'Play for Effect'), { effect_type: cardData?.effect_type }),
                 () => this.playCardForEffect(card), 'cardCommands', false, 'blue');
             if (!card.playability.playableForEffect) {
-                dojo.addClass('actEffectCard', 'disabled');
+                        document.getElementById('actEffectCard')?.classList.add('disabled');
                 if (card.playability.effect_reason)
                     this.bga.gameui.addTooltip('actEffectCard', _(card.playability.effect_reason), '');
             }
@@ -661,7 +661,7 @@ this.bga.states.restoreServerGameState();
         cardCommandsDiv.replaceChildren();
         CuttleCards.manager.getCardElement(card).appendChild(cardCommandsDiv);
         this.addActionButton('actConfirmScuttleInstruct', _('Choose a card to scuttle'), null, 'cardCommands', false, 'gray');
-        dojo.addClass('actConfirmScuttleInstruct', 'disabled');
+                document.getElementById('actConfirmScuttleInstruct')?.classList.add('disabled');
 
         const cancelScuttleFn = () => {
             if (this.clientCardActionOriginState == 'playerFromStaging')
@@ -776,12 +776,12 @@ this.bga.states.restoreServerGameState();
         let blockingCardName = null;
         if (existingCards.length > 0) {
             blockingCardName = existingCards[existingCards.length - 1].name;
-            message = dojo.string.substitute(
+                    message = this.bga.gameui.format_string(
                 _('${player_name} is blocking ${card_name}'),
                 { player_name: this.getFormattedPlayerName(playerId), card_name: blockingCardName }
             );
         } else if (targetCard != null && targetPlayerId != null) {
-            message = dojo.string.substitute(
+                    message = this.bga.gameui.format_string(
                 _('${player_name} is playing against ${target_player_name}\'s ${target_card_name}'),
                 {
                     player_name: this.getFormattedPlayerName(playerId),
@@ -790,7 +790,7 @@ this.bga.states.restoreServerGameState();
                 }
             );
         } else if (targetCard != null) {
-            message = dojo.string.substitute(
+                    message = this.bga.gameui.format_string(
                 _('${player_name} is playing against ${target_card_name}'),
                 {
                     player_name: this.getFormattedPlayerName(playerId),
@@ -798,7 +798,7 @@ this.bga.states.restoreServerGameState();
                 }
             );
         } else if (targetPlayerId != null) {
-            message = dojo.string.substitute(
+                    message = this.bga.gameui.format_string(
                 _('${player_name} is playing against ${target_player_name}'),
                 {
                     player_name: this.getFormattedPlayerName(playerId),
@@ -806,7 +806,7 @@ this.bga.states.restoreServerGameState();
                 }
             );
         } else {
-            message = dojo.string.substitute(
+                    message = this.bga.gameui.format_string(
                 _('${player_name} is playing'),
                 { player_name: this.getFormattedPlayerName(playerId) }
             );
@@ -1066,7 +1066,7 @@ this.bga.states.restoreServerGameState();
 
             if (cardData.effect_instruct) {
                 this.addActionButton('actConfirmEffectInstruct', _(cardData.effect_instruct), null, 'cardCommands', false, 'gray');
-                dojo.addClass('actConfirmEffectInstruct', 'disabled');
+                                document.getElementById('actConfirmEffectInstruct')?.classList.add('disabled');
             }
             const cancelEffectFn = () => {
                 if (this.clientCardActionOriginState == 'playerFromStaging')
@@ -1333,7 +1333,7 @@ this.bga.states.restoreServerGameState();
 
         let roundMarkerEl = document.getElementById('roundMarker');
         if (roundMarkerEl)
-            roundMarkerEl.innerText = dojo.string.substitute(_('Round ${current_round} (First to ${winning_score})'),
+                    roundMarkerEl.innerText = this.bga.gameui.format_string(_('Round ${current_round} (First to ${winning_score})'),
                 {
                     current_round: args.current_round,
                     winning_score: CuttleRules.winningScore

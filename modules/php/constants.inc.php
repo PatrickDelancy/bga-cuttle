@@ -1,25 +1,6 @@
 <?php
 
 /*
- * State constants
- */
-define('ST_BGA_GAME_SETUP', 1);
-define('ST_BGA_END_GAME', 99);
-
-define('ST_NEXT_FORCE_DISCARD', 91);
-define('ST_NEXT_FINISH_FORCED_DISCARD', 92);
-define('ST_END_ROUND', 93);
-define('ST_NEW_ROUND', 94);
-define('ST_NEXT_PLAYER', 95);
-
-define('ST_PLAYER_CHOOSE_ACTION', 10);
-define('ST_PLAYER_FROM_STAGING', 20);
-define('ST_PLAYER_CHOOSE_CARDS_FORCED_TO_DISCARD', 30);
-
-define('ST_PLAYERS_BLOCK_ONE_OFF', 11);
-define('ST_COMPLETE_BLOCKABLE_EFFECT', 12);
-
-/*
  * Rules constants
  */
 

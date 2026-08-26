@@ -5,10 +5,7 @@ export let CuttleStates: any = {};
 
 {
     class PlayerChooseAction {
-        constructor(private game: any, private bga: any) {
-            this.game = game;
-            this.bga = bga;
-        }
+        constructor(private game: any) { }
 
         onEnteringState(args, isCurrentPlayerActive) {
             if (!this.game.cardStocksReady || !isCurrentPlayerActive || this.game.isReadOnly())
@@ -71,10 +68,7 @@ export let CuttleStates: any = {};
     }
 
     class PlayerFromStaging {
-        constructor(private game: any, private bga: any) {
-            this.game = game;
-            this.bga = bga;
-        }
+        constructor(private game: any) { }
 
         onEnteringState(args, isCurrentPlayerActive) {
             if (!this.game.cardStocksReady || !isCurrentPlayerActive || this.game.isReadOnly())
@@ -105,10 +99,7 @@ export let CuttleStates: any = {};
     }
 
     class PlayerForcedDiscard {
-        constructor(private game: any, private bga: any) {
-            this.game = game;
-            this.bga = bga;
-        }
+        constructor(private game: any) { }
 
         onEnteringState(args, isCurrentPlayerActive) {
             if (!this.game.cardStocksReady || !isCurrentPlayerActive || this.game.isReadOnly())
@@ -121,10 +112,10 @@ export let CuttleStates: any = {};
             playerHand.onSelectionChange = (selection) => {
                 if (selection.length >= 2 || selection.length >= handSize) {
                     playerHand.setSelectableCards(selection);
-                    dojo.removeClass('actDiscard-btn', 'disabled');
+                    document.getElementById('actDiscard-btn')?.classList.remove('disabled');
                 } else {
                     playerHand.setSelectableCards();
-                    dojo.addClass('actDiscard-btn', 'disabled');
+                    document.getElementById('actDiscard-btn')?.classList.add('disabled');
                 }
             };
 
@@ -146,15 +137,12 @@ export let CuttleStates: any = {};
                 }), {});
                 this.game.bga.actions.performAction('actPlayDiscard', params);
             }, null, null, 'blue');
-            dojo.addClass('actDiscard-btn', 'disabled');
+            document.getElementById('actDiscard-btn')?.classList.add('disabled');
         }
     }
 
     class PlayersBlockOneOff {
-        constructor(private game: any, private bga: any) {
-            this.game = game;
-            this.bga = bga;
-        }
+        constructor(private game: any) { }
 
         onLeavingState() {
             CuttleCards.disableAllSelectionModes();
@@ -184,7 +172,7 @@ export let CuttleStates: any = {};
 
             for (const card of handCardsThatCanBlock) {
                 this.game.addActionButton(`actBlockOneOff${card.id}-btn`,
-                    dojo.string.substitute(_('Block with ${card_name}'), { card_name: card.name }),
+                    this.game.bga.gameui.format_string(_('Block with ${card_name}'), { card_name: card.name }),
                     () => this.game.bga.actions.performAction('actBlockOneOff', { cardId: card.id }));
             }
             this.game.addActionButton('actAllowOneOff-btn', _('Allow'), () => {
@@ -198,10 +186,7 @@ export let CuttleStates: any = {};
     }
 
     class ChooseCardAction {
-        constructor(private game: any, private bga: any) {
-            this.game = game;
-            this.bga = bga;
-        }
+        constructor(private game: any) { }
 
         onEnteringState(args, isCurrentPlayerActive) {
             const stateArgs = args?.args ?? args ?? {};
@@ -216,10 +201,7 @@ export let CuttleStates: any = {};
     }
 
     class ConfirmScuttle {
-        constructor(private game: any, private bga: any) {
-            this.game = game;
-            this.bga = bga;
-        }
+        constructor(private game: any) { }
 
         onEnteringState(args, isCurrentPlayerActive) {
             if (isCurrentPlayerActive !== false)
@@ -232,11 +214,7 @@ export let CuttleStates: any = {};
     }
 
     class ConfirmEffect {
-        constructor(private game: any, private bga: any, private stateName: any) {
-            this.game = game;
-            this.bga = bga;
-            this.stateName = stateName;
-        }
+        constructor(private game: any, private stateName: any) { }
 
         onEnteringState(args, isCurrentPlayerActive) {
             if (isCurrentPlayerActive !== false)

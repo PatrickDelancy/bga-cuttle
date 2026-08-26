@@ -374,15 +374,10 @@ this.bga.states.restoreServerGameState();
     }
 
     onUpdateActionButtons(stateName, args) {
-        if (stateName == 'PlayersBlockOneOff') {
+        if (this.stateHandlers[stateName]) {
             this.stateHandlers[stateName]?.onUpdateActionButtons?.(args, this.isCurrentPlayerActive());
             return;
         }
-        if (this.stateHandlers[stateName]) {
-            return;
-        }
-        if (stateName == 'client_confirmEffect_playerChooseAction' || stateName == 'client_confirmEffect_playerFromStaging')
-            return;
         this.renderClientEffectButtons(stateName, args);
     }
 

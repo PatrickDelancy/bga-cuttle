@@ -177,7 +177,7 @@ export let CuttleStates: any = {};
             }
             this.game.addActionButton('actAllowOneOff-btn', _('Allow'), () => {
                 this.game.bga.actions.performAction('actAllowOneOff');
-            }, null, null, 'gray', this.game.getGameUserPreference(101) == 1 ? { pausable: true } : false);
+            }, null, null, 'gray', this.game.getGameUserPreference(101) == 1 && handCardsThatCanBlock.length == 0 ? { pausable: true } : false);
 
             if (handCardsThatCanBlock.length == 0) {
                 this.game.bga.statusBar.setTitle(_('${you} do not have any 2\'s to block this effect'), {});

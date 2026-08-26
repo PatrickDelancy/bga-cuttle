@@ -644,7 +644,7 @@ let CuttleStates = {};
             }
             this.game.addActionButton('actAllowOneOff-btn', _('Allow'), () => {
                 this.game.bga.actions.performAction('actAllowOneOff');
-            }, null, null, 'gray', this.game.getGameUserPreference(101) == 1 ? { pausable: true } : false);
+            }, null, null, 'gray', this.game.getGameUserPreference(101) == 1 && handCardsThatCanBlock.length == 0 ? { pausable: true } : false);
             if (handCardsThatCanBlock.length == 0) {
                 this.game.bga.statusBar.setTitle(_('${you} do not have any 2\'s to block this effect'), {});
             }
@@ -996,15 +996,10 @@ class Game {
         CuttleCards.disableAllSelectionModes();
     }
     onUpdateActionButtons(stateName, args) {
-        if (stateName == 'PlayersBlockOneOff') {
+        if (this.stateHandlers[stateName]) {
             this.stateHandlers[stateName]?.onUpdateActionButtons?.(args, this.isCurrentPlayerActive());
             return;
         }
-        if (this.stateHandlers[stateName]) {
-            return;
-        }
-        if (stateName == 'client_confirmEffect_playerChooseAction' || stateName == 'client_confirmEffect_playerFromStaging')
-            return;
         this.renderClientEffectButtons(stateName, args);
     }
     renderClientEffectButtons(stateName, args) {

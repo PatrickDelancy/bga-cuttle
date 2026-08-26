@@ -455,9 +455,9 @@ trait ActionTrait
         return $this->executePlayCardEffect($activePlayerId, $notifArgs, $card, $targetCard, $targetPlayerId);
     }
 
-    public function actBlockOneOff(int $cardId): void
+    public function actBlockOneOff(int $cardId, ?int $currentPlayerId = null): void
     {
-        $activePlayerId = (int)$this->getCurrentPlayerId();
+        $activePlayerId = $currentPlayerId ?? (int)$this->getCurrentPlayerId();
 
         $card = $this->getCard($this->cards->getCard($cardId));
 
@@ -538,9 +538,9 @@ trait ActionTrait
             }
         }
     }
-    public function actAllowOneOff(): void
+    public function actAllowOneOff(?int $currentPlayerId = null): void
     {
-        $activePlayerId = $this->getCurrentPlayerId();
+        $activePlayerId = $currentPlayerId ?? (int)$this->getCurrentPlayerId();
 
         $this->bga->notify->all(
             "effectAllowed",
@@ -551,7 +551,7 @@ trait ActionTrait
             ]
         );
 
-        $this->gamestate->setPlayerNonMultiactive($activePlayerId, CompleteBlockableEffect::class);
+        $this->gamestate->setPlayerNonMultiactive((int)$activePlayerId, CompleteBlockableEffect::class);
     }
 
     public function actPass(?bool $zombiePass): string

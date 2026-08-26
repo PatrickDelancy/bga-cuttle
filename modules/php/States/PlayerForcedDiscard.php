@@ -44,7 +44,5 @@ class PlayerForcedDiscard extends GameState
             return $this->game->actPlayDiscard($cards[0]['id'], null, true);
         else
             return NextFinishForcedDiscard::class;
-
-        return 'endTurn';
     }
 }

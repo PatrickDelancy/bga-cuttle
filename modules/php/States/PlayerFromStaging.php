@@ -60,7 +60,5 @@ class PlayerFromStaging extends GameState
             return $this->game->actPlayDiscard($cards[0]['id'], null, false);
         else
             return NextPlayer::class;
-
-        return 'endTurn';
     }
 }

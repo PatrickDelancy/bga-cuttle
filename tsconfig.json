@@ -14,6 +14,7 @@
     "skipLibCheck": true
   },
   "include": [
+    "bga-framework.d.ts",
     "src/ts/**/*.d.ts",
     "src/ts/**/*.ts"
   ]

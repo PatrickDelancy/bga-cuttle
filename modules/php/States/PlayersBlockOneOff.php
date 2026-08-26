@@ -44,7 +44,9 @@ class PlayersBlockOneOff extends GameState
 
     public function onEnteringState(): void
     {
-        $activePlayerId = (int)$this->game->getActivePlayerId();
+        $actions = $this->game->stateGlobalsGet('blockable_action_queue', []);
+        $lastAction = $actions[count($actions) - 1] ?? null;
+        $activePlayerId = (int)($lastAction['activePlayerId'] ?? $this->game->getActivePlayerId());
         $playerIdsThatCanBlock = $this->game->playerIdsThatCanBlockEffect($activePlayerId, null);
 
         if (count($playerIdsThatCanBlock) > 0) {
@@ -55,20 +57,20 @@ class PlayersBlockOneOff extends GameState
     }
 
     #[PossibleAction]
-    public function actBlockOneOff(int $cardId, int $currentPlayerId): void
+    public function actBlockOneOff(int $cardId, int $currentPlayerId): string
     {
-        $this->game->actBlockOneOff($cardId);
+        return $this->game->actBlockOneOff($cardId);
     }
 
     #[PossibleAction]
-    public function actAllowOneOff(int $currentPlayerId): void
+    public function actAllowOneOff(int $currentPlayerId): string
     {
-        $this->game->actAllowOneOff();
+        return $this->game->actAllowOneOff();
     }
 
-    public function zombie(int $playerId): void
+    public function zombie(int $playerId): string
     {
         // Default zombie action: allow the effect
-        $this->actAllowOneOff($playerId);
+        return $this->actAllowOneOff($playerId);
     }
 }

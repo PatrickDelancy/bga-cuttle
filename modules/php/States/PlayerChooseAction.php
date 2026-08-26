@@ -62,13 +62,13 @@ class PlayerChooseAction extends GameState
     }
 
     #[PossibleAction]
-    public function actPass(?bool $zombiePass, int $activePlayerId): void
+    public function actPass(?bool $zombiePass, int $activePlayerId): string
     {
-        $this->game->actPass($zombiePass);
+        return $this->game->actPass($zombiePass);
     }
 
-    public function zombie(int $playerId): void
+    public function zombie(int $playerId): string
     {
-        $this->actPass(true, $playerId);
+        return $this->actPass(true, $playerId);
     }
 }

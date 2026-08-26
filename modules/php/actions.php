@@ -4,6 +4,8 @@ namespace Bga\Games\cuttle;
 
 use Bga\Games\cuttle\States\NextPlayer;
 use Bga\Games\cuttle\States\NextFinishForcedDiscard;
+use Bga\Games\cuttle\States\PlayersBlockOneOff;
+use Bga\Games\cuttle\States\CompleteBlockableEffect;
 
 require_once('actions.cardeffects.php');
 
@@ -454,7 +456,7 @@ trait ActionTrait
         $this->executePlayCardEffect($activePlayerId, $notifArgs, $card, $targetCard, $targetPlayerId);
     }
 
-    public function actBlockOneOff(int $cardId)
+    public function actBlockOneOff(int $cardId): string
     {
         $activePlayerId = (int)$this->getCurrentPlayerId();
 
@@ -491,6 +493,7 @@ trait ActionTrait
             );
 
             $this->gamestate->setPlayersMultiactive($playerIdsThatCanBlock, 'complete', true);
+            return PlayersBlockOneOff::class;
         } else {
             if ($this->dbGetPlayerShield($activePlayerId)) {
                 $this->bga->notify->all(
@@ -517,7 +520,7 @@ trait ActionTrait
                     ]
                 );
 
-                $this->gamestate->setAllPlayersNonMultiactive("complete");
+                return CompleteBlockableEffect::class;
             } else {
                 $this->bga->notify->all(
                     "effectAllowed",
@@ -530,11 +533,11 @@ trait ActionTrait
                     ]
                 );
 
-                $this->gamestate->setAllPlayersNonMultiactive("complete");
+                return CompleteBlockableEffect::class;
             }
         }
     }
-    public function actAllowOneOff()
+    public function actAllowOneOff(): string
     {
         $activePlayerId = $this->getCurrentPlayerId();
 
@@ -547,10 +550,10 @@ trait ActionTrait
             ]
         );
 
-        $this->gamestate->setPlayerNonMultiactive($this->getCurrentPlayerId(), "complete");
+        return CompleteBlockableEffect::class;
     }
 
-    public function actPass(?bool $zombiePass): void
+    public function actPass(?bool $zombiePass): string
     {
         $activePlayerId = (int)$this->getActivePlayerId();
 
@@ -561,7 +564,7 @@ trait ActionTrait
         ]);
 
         $this->globals->inc(K_PASS_COUNT, 1);
-        $this->gamestate->nextState($zombiePass ? "zombiePass" : "pass");
+        return NextPlayer::class;
     }
 
     private function returnStagedCards($playedCard)

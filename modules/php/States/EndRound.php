@@ -47,7 +47,7 @@ class EndRound extends GameState
             $score = $this->game->dbIncScore($roundWinnerId, 1);
 
             $playerScores = [$roundWinnerId => $score];
-            $this->game->notifyAllPlayers("endRound", clienttranslate('${player_name} wins round ${current_round}'), [
+            $this->game->bga->notify->all("endRound", clienttranslate('${player_name} wins round ${current_round}'), [
                 "player_name" => $this->game->getPlayerNameById($roundWinnerId),
                 "current_round" => $currentRound,
 
@@ -56,7 +56,7 @@ class EndRound extends GameState
             ]);
         } else {
             $this->game->bga->tableStats->inc('tied_rounds_count', 1);
-            $this->game->notifyAllPlayers("endRound", clienttranslate('Round ${current_round} ends in a tie'), [
+            $this->game->bga->notify->all("endRound", clienttranslate('Round ${current_round} ends in a tie'), [
                 "current_round" => $currentRound,
                 "playerHands" => $playerHands,
             ]);

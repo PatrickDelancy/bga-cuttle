@@ -49,7 +49,7 @@ class NextPlayer extends GameState
                 $cardCount = $this->game->stateGetCardInLocationCount('deck');
                 $cardCount += $this->game->stateGetCardInLocationCount('hand', $nextPlayer);
                 if ($cardCount == 0) {
-                    $this->game->notifyAllPlayers("autoPass", clienttranslate('${player_name} cannot play or draw cards and automatically passes'), [
+                    $this->game->bga->notify->all("autoPass", clienttranslate('${player_name} cannot play or draw cards and automatically passes'), [
                         "playerId" => $nextPlayer,
                         "player_name" => $this->game->getPlayerNameById($nextPlayer)
                     ]);

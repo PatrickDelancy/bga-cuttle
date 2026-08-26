@@ -53,7 +53,7 @@ class CompleteBlockableEffect extends GameState
 
             $this->game->stateMoveCardsToDiscard($moveToDiscard);
 
-            $this->game->notifyAllPlayers("effectBlocked", clienttranslate('Card ${card_name} effect is blocked'), [
+            $this->game->bga->notify->all("effectBlocked", clienttranslate('Card ${card_name} effect is blocked'), [
                 "card_name" => $card['name'],
                 "moveToDiscard" => $moveToDiscard,
             ]);

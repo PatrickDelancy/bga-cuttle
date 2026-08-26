@@ -44,7 +44,7 @@ class NewRound extends GameState
         $playerIds = $this->game->stateGetPlayerIds();
         $dealerId = $this->game->stateGlobalsGet(\K_DEALER_ID);
 
-        $this->game->notifyAllPlayers(
+        $this->game->bga->notify->all(
             "newRound",
             clienttranslate('Round ${current_round} begins'),
             array_merge_recursive($this->game->dbRecalculatePlayerStatuses(), [
@@ -60,14 +60,14 @@ class NewRound extends GameState
 
             $cards = $this->game->statePickDeckCardsToHand($initialHandCards, $playerId);
 
-            $this->game->notifyPlayer($playerId, "cardDrawnSelf", clienttranslate('You start the round with ${card_names} in your hand'), [
+            $this->game->bga->notify->player($playerId, "cardDrawnSelf", clienttranslate('You start the round with ${card_names} in your hand'), [
                 "playerId" => $playerId,
                 "drawToHand" => $cards,
                 "card_names" => implode(', ', array_map(fn($c) => clienttranslate($c['name']), $cards)),
                 "i18n" => ['card_name'],
             ]);
 
-            $this->game->notifyAllPlayers("cardDrawn", clienttranslate('${player_name} starts the round with ${card_count} cards in their hand'), [
+            $this->game->bga->notify->all("cardDrawn", clienttranslate('${player_name} starts the round with ${card_count} cards in their hand'), [
                 "playerId" => $playerId,
                 "player_name" => $this->game->getPlayerNameById($playerId),
                 "card_count" => count($cards),

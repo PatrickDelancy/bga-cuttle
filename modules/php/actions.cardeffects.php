@@ -76,7 +76,7 @@ trait ActionCardEffectsTrait
         $this->dbClearCardParentIds($idsToDiscard);
         $this->dbClearCardPlayMeta($idsToDiscard);
 
-        $this->notifyAllPlayers(
+        $this->bga->notify->all(
             "cardPlayed",
             clienttranslate('${player_name} plays ${card_name} to scrap all active point cards'),
             array_merge_recursive($this->dbRecalculatePlayerStatuses(), $notifArgs, [
@@ -115,7 +115,7 @@ trait ActionCardEffectsTrait
         $this->cards->moveCards($cardIdsToDiscard, 'discard');
         $this->cards->moveCard($card['id'], 'discard');
 
-        $this->notifyAllPlayers(
+        $this->bga->notify->all(
             "cardPlayed",
             clienttranslate('${player_name} plays ${card_name} to scrap ${target_card_name} from the table'),
             array_merge_recursive($this->dbRecalculatePlayerStatuses(), $notifArgs, [
@@ -135,7 +135,7 @@ trait ActionCardEffectsTrait
         $this->cards->moveCard($targetCard['id'], 'hand', $activePlayerId);
         $this->cards->moveCard($card['id'], 'discard');
 
-        $this->notifyAllPlayers(
+        $this->bga->notify->all(
             "cardPlayed_3",
             clienttranslate('${player_name} plays ${card_name}, adding ${target_card_name} to their hand'),
             array_merge_recursive($this->dbRecalculatePlayerStatuses(), $notifArgs, [
@@ -168,7 +168,7 @@ trait ActionCardEffectsTrait
             $this->globals->set('discard_target_player', $targetPlayerId);
         }
 
-        $this->notifyAllPlayers(
+        $this->bga->notify->all(
             "cardPlayed",
             $randomFours
                 ? clienttranslate('${player_name} plays ${card_name} forcing ${target_player_name} to discard 2 cards at random (${discarded_card_names})')
@@ -199,7 +199,7 @@ trait ActionCardEffectsTrait
         $cardsToDraw = max(0, min($handLimit - $cardsInHand, $this->globals->get(RULE_5_DRAW_COUNT))); // cannot draw over hand limit, cannot draw negative number
 
         if ($cardsToDraw <= 0) {
-            $this->notifyAllPlayers(
+            $this->bga->notify->all(
                 "cardDrawn",
                 clienttranslate('${player_name} is already at hand limit and cannot draw any cards'),
                 array_merge_recursive($this->dbRecalculatePlayerStatuses(), $notifArgs, [
@@ -214,7 +214,7 @@ trait ActionCardEffectsTrait
 
             $commonArgs = $this->dbRecalculatePlayerStatuses();
 
-            $this->notifyAllPlayers(
+            $this->bga->notify->all(
                 "cardDrawn",
                 clienttranslate('${player_name} draws ${card_count} card(s) to their hand'),
                 array_merge_recursive($commonArgs, $notifArgs, [
@@ -227,7 +227,7 @@ trait ActionCardEffectsTrait
                 ])
             );
 
-            $this->notifyPlayer(
+            $this->bga->notify->player(
                 $activePlayerId,
                 "cardDrawnSelf",
                 clienttranslate('${card_names} are added to your hand'),
@@ -284,7 +284,7 @@ trait ActionCardEffectsTrait
         $this->dbClearCardParentIds($cardIdsToDiscard);
         $this->dbClearCardPlayMeta($cardIdsToDiscard);
 
-        $this->notifyAllPlayers(
+        $this->bga->notify->all(
             "cardPlayed",
             clienttranslate('${player_name} plays ${card_name} to scrap all active permanent effects'),
             array_merge_recursive($this->dbRecalculatePlayerStatuses(), $notifArgs, [
@@ -304,7 +304,7 @@ trait ActionCardEffectsTrait
         $drawCount = $this->globals->get(RULE_DRAW_AND_PLAY_COUNT);
         $pickedCards = $this->getCards($this->cards->pickCardsForLocation($drawCount, 'deck', 'staging'));
 
-        $this->notifyAllPlayers(
+        $this->bga->notify->all(
             "cardPlayed",
             clienttranslate('${player_name} plays ${card_name} revealing ${card_names} from the deck, and must choose how to play'),
             array_merge_recursive($this->dbRecalculatePlayerStatuses(), $notifArgs, [
@@ -323,7 +323,7 @@ trait ActionCardEffectsTrait
     {
         $this->cards->moveCard($card['id'], 'effects', $activePlayerId);
 
-        $this->notifyAllPlayers(
+        $this->bga->notify->all(
             "cardPlayed",
             clienttranslate('${player_name} plays ${card_name}, revealing opponents\' hands'),
             array_merge_recursive($this->dbRecalculatePlayerStatuses(), $notifArgs, [
@@ -370,7 +370,7 @@ trait ActionCardEffectsTrait
                 $this->dbSetPlayerReturnedCardId($targetPlayerId, $targetCard['id']);
         }
 
-        $this->notifyAllPlayers(
+        $this->bga->notify->all(
             "cardPlayed",
             $deckNines
                 ? clienttranslate('${player_name} plays ${card_name}, placing ${target_card_name} on top of the draw pile')
@@ -412,7 +412,7 @@ trait ActionCardEffectsTrait
         $moveToPlayer[] = $targetCard;
         $this->cards->moveCards(array_map(fn($card) => $card['id'], $moveToPlayer), $stockName, $activePlayerId);
 
-        $this->notifyAllPlayers(
+        $this->bga->notify->all(
             "cardPlayed",
             clienttranslate('${player_name} plays ${card_name}, stealing ${target_card_name}'),
             array_merge_recursive($this->dbRecalculatePlayerStatuses(), $notifArgs, [
@@ -433,7 +433,7 @@ trait ActionCardEffectsTrait
     {
         $this->cards->moveCard($card['id'], 'effects', $activePlayerId);
 
-        $this->notifyAllPlayers(
+        $this->bga->notify->all(
             "cardPlayed",
             clienttranslate('${player_name} plays ${card_name}, protecting their active cards from targeted attacks'),
             array_merge_recursive($this->dbRecalculatePlayerStatuses(), $notifArgs, [
@@ -451,7 +451,7 @@ trait ActionCardEffectsTrait
         $this->cards->moveCard($card['id'], 'effects', $activePlayerId);
         $statuses = $this->dbRecalculatePlayerStatuses();
 
-        $this->notifyAllPlayers(
+        $this->bga->notify->all(
             "cardPlayed",
             clienttranslate('${player_name} plays ${card_name}, reducing their target points to ${target_points}'),
             array_merge_recursive($statuses, $notifArgs, [

@@ -21,7 +21,7 @@ trait ActionTrait
             throw new \BgaUserException(clienttranslate('Draw pile is empty. Choose a different action.'));
 
         $this->bga->playerStats->inc('drawn_from_deck', 1, $activePlayerId);
-        $this->notifyAllPlayers("cardDrawn", clienttranslate('${player_name} adds ${card_count} card(s) to their hand'), [
+        $this->bga->notify->all("cardDrawn", clienttranslate('${player_name} adds ${card_count} card(s) to their hand'), [
             "playerId" => $activePlayerId,
             "player_name" => $this->getPlayerNameById($activePlayerId),
             "card_count" => 1,
@@ -29,7 +29,7 @@ trait ActionTrait
             "drawToHand" => [Card::onlyId($drawnCard)],
         ]);
 
-        $this->notifyPlayer($activePlayerId, "cardDrawnSelf", clienttranslate('${card_name} is added to your hand'), [
+        $this->bga->notify->player($activePlayerId, "cardDrawnSelf", clienttranslate('${card_name} is added to your hand'), [
             "playerId" => $activePlayerId,
             "card_name" => $drawnCard['name'],
             "i18n" => ['card_name'],
@@ -39,7 +39,7 @@ trait ActionTrait
         ]);
 
         if ($this->handVisibleToTable($activePlayerId)) {
-            $this->notifyAllPlayers("revealHand", clienttranslate('${player_name} reveals ${card_names} to you in their hand'), [
+            $this->bga->notify->all("revealHand", clienttranslate('${player_name} reveals ${card_names} to you in their hand'), [
                 "playerId" => $activePlayerId,
                 "player_name" => $this->getPlayerNameById($activePlayerId),
                 "card_names" => $drawnCard['name'],
@@ -52,7 +52,7 @@ trait ActionTrait
             foreach ($playerIdsWithSpyglass as $spyingPlayerId) {
                 if ($spyingPlayerId == $activePlayerId) continue;
 
-                $this->notifyPlayer($spyingPlayerId, "revealHand", clienttranslate('${player_name} reveals ${card_names} to you in their hand'), [
+                $this->bga->notify->player($spyingPlayerId, "revealHand", clienttranslate('${player_name} reveals ${card_names} to you in their hand'), [
                     "playerId" => $activePlayerId,
                     "player_name" => $this->getPlayerNameById($activePlayerId),
                     "card_names" => $drawnCard['name'],
@@ -102,7 +102,7 @@ trait ActionTrait
             $this->cards->playCard($id);
 
         $this->bga->playerStats->inc('played_for_discard', count($cards), $activePlayerId);
-        $this->notifyAllPlayers("cardPlayed", clienttranslate('${player_name} discards ${card_names}'), [
+        $this->bga->notify->all("cardPlayed", clienttranslate('${player_name} discards ${card_names}'), [
             "playerId" => $activePlayerId,
             "player_name" => $this->getActivePlayerName(),
             "card_names" => implode(', ', array_map(fn($c) => clienttranslate($c['name']), $cards)),
@@ -216,7 +216,7 @@ trait ActionTrait
         $cardsToDiscard = $this->getCards($this->cards->getCards($cardIdsToDiscard));
 
         $this->bga->playerStats->inc('played_for_scuttle', 1, $activePlayerId);
-        $this->notifyAllPlayers(
+        $this->bga->notify->all(
             "cardPlayed",
             clienttranslate('${player_name} uses ${card_name} to scuttle ${target_card_name} to the discard pile'),
             array_merge_recursive($this->dbRecalculatePlayerStatuses(), [
@@ -269,7 +269,7 @@ trait ActionTrait
         $newPoints = $this->dbIncPoints($activePlayerId, $card['points']);
 
         $this->bga->playerStats->inc('played_for_points', 1, $activePlayerId);
-        $this->notifyAllPlayers(
+        $this->bga->notify->all(
             "cardPlayed",
             clienttranslate('${player_name} plays ${card_name} for ${points} points'),
             array_merge($this->dbRecalculatePlayerStatuses(), [
@@ -411,7 +411,7 @@ trait ActionTrait
             $targetCard = $targetCardId == null ? null : $this->getCard($this->cards->getCard($targetCardId));
             $showTargetCard = $targetCard != null && $targetCard['location'] != 'hand' && $targetCard['location'] != 'discard';
 
-            $this->notifyAllPlayers(
+            $this->bga->notify->all(
                 "cardPlaying",
                 clienttranslate('${player_name} is playing ${card_name} for one-off effect, which may be blocked'),
                 array_merge_recursive($this->dbRecalculatePlayerStatuses(), $notifArgs, [
@@ -436,7 +436,7 @@ trait ActionTrait
         }
 
         if ($card['effect_type'] == 'One-Off' && $this->dbGetPlayerShield($activePlayerId)) {
-            $this->notifyAllPlayers(
+            $this->bga->notify->all(
                 "cardPlaying",
                 clienttranslate('${player_name} plays ${card_name} for one-off effect, which cannot be blocked because ${player_name} has a Queen in play'),
                 [
@@ -470,7 +470,7 @@ trait ActionTrait
         // check if the 2 being played can be blocked by another player
         $playerIdsThatCanBlock = $this->playerIdsThatCanBlockEffect($activePlayerId, $card);
         if (count($playerIdsThatCanBlock) > 0) {
-            $this->notifyAllPlayers(
+            $this->bga->notify->all(
                 "cardPlaying",
                 clienttranslate('${player_name} is playing ${card_name} for one-off effect, which may be blocked'),
                 [
@@ -490,7 +490,7 @@ trait ActionTrait
             $this->gamestate->setPlayersMultiactive($playerIdsThatCanBlock, 'complete', true);
         } else {
             if ($this->dbGetPlayerShield($activePlayerId)) {
-                $this->notifyAllPlayers(
+                $this->bga->notify->all(
                     "cardPlaying",
                     clienttranslate('${player_name} plays ${card_name} to block a one-off effect, which cannot be blocked because ${player_name} has a Queen in play'),
                     [
@@ -503,7 +503,7 @@ trait ActionTrait
             }
 
             if (count($blockableActionQueue) % 2 == 0) {
-                $this->notifyAllPlayers(
+                $this->bga->notify->all(
                     "effectBlocked",
                     clienttranslate('${player_name} plays ${card_name} to block a one-off effect'),
                     [
@@ -516,7 +516,7 @@ trait ActionTrait
 
                 $this->gamestate->setAllPlayersNonMultiactive("complete");
             } else {
-                $this->notifyAllPlayers(
+                $this->bga->notify->all(
                     "effectAllowed",
                     clienttranslate('${player_name} plays ${card_name} to block a one-off effect, un-blocking the original one-off effect'),
                     [
@@ -535,7 +535,7 @@ trait ActionTrait
     {
         $activePlayerId = $this->getCurrentPlayerId();
 
-        $this->notifyAllPlayers(
+        $this->bga->notify->all(
             "effectAllowed",
             clienttranslate('${player_name} chooses not to block the one-off effect'),
             [
@@ -552,7 +552,7 @@ trait ActionTrait
         $activePlayerId = (int)$this->getActivePlayerId();
 
         $this->bga->playerStats->inc('turns_passed', 1, $activePlayerId);
-        $this->notifyAllPlayers("passed", clienttranslate('${player_name} passes'), [
+        $this->bga->notify->all("passed", clienttranslate('${player_name} passes'), [
             "player_id" => $activePlayerId,
             "player_name" => $this->getActivePlayerName(),
         ]);

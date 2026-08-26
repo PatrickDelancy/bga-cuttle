@@ -2,13 +2,16 @@
 
 namespace Bga\Games\cuttle;
 
+use Bga\Games\cuttle\States\NextPlayer;
+use Bga\Games\cuttle\States\NextFinishForcedDiscard;
+
 require_once('actions.cardeffects.php');
 
 trait ActionTrait
 {
     use ActionCardEffectsTrait;
 
-    public function actDrawCard(): void
+    public function actDrawCard(): string
     {
         $activePlayerId = (int)$this->getActivePlayerId();
 
@@ -64,10 +67,10 @@ trait ActionTrait
         }
 
         $this->globals->set(K_PASS_COUNT, 0);
-        $this->gamestate->nextState("endTurn");
+        return NextPlayer::class;
     }
 
-    public function actPlayDiscard(int $cardId, ?int $cardId2, bool $forcedDiscard = false): void
+    public function actPlayDiscard(int $cardId, ?int $cardId2, bool $forcedDiscard = false): string
     {
         $activePlayerId = (int)$this->getActivePlayerId();
         $cardIds = [$cardId];
@@ -111,7 +114,7 @@ trait ActionTrait
         ]);
 
         $this->globals->set(K_PASS_COUNT, 0);
-        $this->gamestate->nextState("endTurn");
+        return $forcedDiscard ? NextFinishForcedDiscard::class : NextPlayer::class;
     }
 
     private function requireCardInHandOrStaging(array $card, int $playerId): void
@@ -198,7 +201,7 @@ trait ActionTrait
             'targetCard' => $targetCard,
         ];
     }
-    public function actPlayCardScuttle(int $cardId, int $targetCardId)
+    public function actPlayCardScuttle(int $cardId, int $targetCardId): string
     {
         [
             'activePlayerId' => $activePlayerId,
@@ -232,7 +235,7 @@ trait ActionTrait
         );
 
         $this->globals->set(K_PASS_COUNT, 0);
-        $this->gamestate->nextState("endTurn");
+        return NextPlayer::class;
     }
 
     private function checkCardPlayableForPoints(int $cardId)
@@ -255,7 +258,7 @@ trait ActionTrait
             'card' => $card,
         ];
     }
-    public function actPlayCardPoints(int $cardId): void
+    public function actPlayCardPoints(int $cardId): string
     {
         [
             'activePlayerId' => $activePlayerId,
@@ -287,7 +290,7 @@ trait ActionTrait
 
         $this->globals->set(K_PASS_COUNT, 0);
         // at the end of the action, move to the next state
-        $this->gamestate->nextState("endTurn");
+        return NextPlayer::class;
     }
 
     private function checkCardPlayableForEffect(int $cardId, ?int $targetCardId, ?int $targetPlayerId)

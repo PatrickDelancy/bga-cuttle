@@ -11,6 +11,8 @@
     ".git",
     ".gitignore",
     ".idea",
+    ".claude",
+    ".devcontainer",
     ".vscode",
     "nmp-debug.log",
     "node_modules",

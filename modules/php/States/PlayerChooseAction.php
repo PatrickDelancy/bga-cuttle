@@ -38,9 +38,9 @@ class PlayerChooseAction extends GameState
     }
 
     #[PossibleAction]
-    public function actPlayCardPoints(int $cardId, int $activePlayerId): void
+    public function actPlayCardPoints(int $cardId, int $activePlayerId): string
     {
-        $this->game->actPlayCardPoints($cardId);
+        return $this->game->actPlayCardPoints($cardId);
     }
 
     #[PossibleAction]
@@ -50,15 +50,15 @@ class PlayerChooseAction extends GameState
     }
 
     #[PossibleAction]
-    public function actPlayCardScuttle(int $cardId, int $targetCardId, int $activePlayerId): void
+    public function actPlayCardScuttle(int $cardId, int $targetCardId, int $activePlayerId): string
     {
-        $this->game->actPlayCardScuttle($cardId, $targetCardId);
+        return $this->game->actPlayCardScuttle($cardId, $targetCardId);
     }
 
     #[PossibleAction]
-    public function actDrawCard(int $activePlayerId): void
+    public function actDrawCard(int $activePlayerId): string
     {
-        $this->game->actDrawCard();
+        return $this->game->actDrawCard();
     }
 
     #[PossibleAction]

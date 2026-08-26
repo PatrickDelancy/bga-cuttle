@@ -36,9 +36,9 @@ class PlayerFromStaging extends GameState
     }
 
     #[PossibleAction]
-    public function actPlayCardPoints(int $cardId, int $activePlayerId): void
+    public function actPlayCardPoints(int $cardId, int $activePlayerId): string
     {
-        $this->game->actPlayCardPoints($cardId);
+        return $this->game->actPlayCardPoints($cardId);
     }
 
     #[PossibleAction]
@@ -48,15 +48,15 @@ class PlayerFromStaging extends GameState
     }
 
     #[PossibleAction]
-    public function actPlayCardScuttle(int $cardId, int $targetCardId, int $activePlayerId): void
+    public function actPlayCardScuttle(int $cardId, int $targetCardId, int $activePlayerId): string
     {
-        $this->game->actPlayCardScuttle($cardId, $targetCardId);
+        return $this->game->actPlayCardScuttle($cardId, $targetCardId);
     }
 
     #[PossibleAction]
-    public function actPlayDiscard(int $cardId, ?int $cardId2, int $activePlayerId): void
+    public function actPlayDiscard(int $cardId, ?int $cardId2, int $activePlayerId): string
     {
-        $this->game->actPlayDiscard($cardId, $cardId2, false);
+        return $this->game->actPlayDiscard($cardId, $cardId2, false);
     }
 
     public function zombie(int $playerId): string
@@ -64,7 +64,7 @@ class PlayerFromStaging extends GameState
         // Default to first possible play action or pass
         $cards = $this->game->stateGetStagingCards();
         if (count($cards) > 0)
-            $this->game->actPlayDiscard($cards[0]['id'], null, false);
+            return $this->game->actPlayDiscard($cards[0]['id'], null, false);
         else
             $this->game->stateNextState('endTurn');
 

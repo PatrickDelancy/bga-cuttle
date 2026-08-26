@@ -1,5 +1,7 @@
 
-let CuttlePlayers: any = {
+import { CuttleCards } from './cuttle-cards';
+
+export let CuttlePlayers: any = {
     myId: 0,
     players: {},
     playerOrder: [],
@@ -45,9 +47,3 @@ let CuttlePlayers: any = {
         return CuttleCards.getCardStock('effects', playerId)?.getCards().find(c => c.type == 8) != null;
     }
 };
-
-export {};
-
-define('modules/js/cuttle/cuttle-players', {
-    CuttlePlayers: CuttlePlayers
-});

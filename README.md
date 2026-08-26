@@ -10,7 +10,7 @@ While the game is in BETA status, it is available for general play. Tournaments 
 
 ## Client development
 
-Client TypeScript sources are in `src/ts`, and the stylesheet source is in `src/scss/cuttle.scss`. The generated files remain at the paths expected by BGA; all client JavaScript modules are combined into `cuttle.js`.
+Client TypeScript sources are in `src/ts`, and the stylesheet source is in `src/scss/cuttle.scss`. The generated BGA client entry is `modules/js/Game.js`.
 
 ```sh
 npm install

@@ -1,4 +1,7 @@
-let CuttleCards: any = {
+import { CuttlePlayers } from './cuttle-players';
+import { CuttleRules } from './cuttle-rules';
+
+export let CuttleCards: any = {
     card_data: {} as any,
     card_names: {},
     rules_set: 0,
@@ -452,9 +455,3 @@ let CuttleCards: any = {
         return updatedCard;
     },
 };
-
-export {};
-
-define('modules/js/cuttle/cuttle-cards', {
-    CuttleCards: CuttleCards
-});

@@ -40,6 +40,14 @@ class PlayerForcedDiscard extends GameState
     public function zombie(int $playerId): string
     {
         // Auto-select first two cards to discard
+        $cards = $this->game->stateGetHandCards($playerId);
+        if (count($cards) >= 2)
+            $this->game->actPlayDiscard($cards[0]['id'], $cards[1]['id'], true);
+        else if (count($cards) === 1)
+            $this->game->actPlayDiscard($cards[0]['id'], null, true);
+        else
+            $this->game->stateNextState('endTurn');
+
         return 'endTurn';
     }
 }

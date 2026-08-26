@@ -62,6 +62,12 @@ class PlayerFromStaging extends GameState
     public function zombie(int $playerId): string
     {
         // Default to first possible play action or pass
+        $cards = $this->game->stateGetStagingCards();
+        if (count($cards) > 0)
+            $this->game->actPlayDiscard($cards[0]['id'], null, false);
+        else
+            $this->game->stateNextState('endTurn');
+
         return 'endTurn';
     }
 }

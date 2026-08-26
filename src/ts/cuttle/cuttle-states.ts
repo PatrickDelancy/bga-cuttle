@@ -1,4 +1,7 @@
-let CuttleStates = {};
+import { CuttleCards } from './cuttle-cards';
+import { CuttlePlayers } from './cuttle-players';
+
+export let CuttleStates: any = {};
 
 {
     class PlayerChooseAction {
@@ -26,7 +29,6 @@ let CuttleStates = {};
                 c.playability.playableForEffect
             ));
 
-            this.onUpdateActionButtons(args, isCurrentPlayerActive);
         }
 
         onLeavingState() {
@@ -42,6 +44,15 @@ let CuttleStates = {};
                 return;
 
             const stateArgs = args?.args ?? args ?? {};
+
+            const playerHand = CuttleCards.getCardStock('hand', CuttlePlayers.myId);
+            const handCards = playerHand.getCards().map(c => CuttleCards.updateCardPlayability(c));
+            playerHand.onSelectionChange = this.game.onSelectionChangeChooseAction.bind(this.game);
+            playerHand.setSelectionMode('single', handCards.filter(c =>
+                c.playability.playableForPoints ||
+                c.playability.playableForScuttle ||
+                c.playability.playableForEffect
+            ));
 
             const deck = CuttleCards.getCardStock('deck');
             if (deck.getCardNumber() > 0) {
@@ -190,7 +201,7 @@ let CuttleStates = {};
             }, null, null, 'gray');
 
             if (handCardsThatCanBlock.length == 0) {
-                this.game.statusBar.setTitle(_('${you} do not have any 2\'s to block this effect'), {});
+                this.game.bga.statusBar.setTitle(_('${you} do not have any 2\'s to block this effect'), {});
                 if (this.game.getGameUserPreference(101) == 1)
                     this.game.startActionTimer('actAllowOneOff-btn', 12, 1);
             }
@@ -250,7 +261,3 @@ let CuttleStates = {};
 
     CuttleStates = { PlayerChooseAction, PlayerFromStaging, PlayerForcedDiscard, PlayersBlockOneOff, ChooseCardAction, ConfirmScuttle, ConfirmEffect };
 }
-
-define('modules/js/cuttle/cuttle-states', { CuttleStates });
-
-export {};

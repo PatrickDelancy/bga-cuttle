@@ -15,35 +15,90 @@
  *
  */
 
-define([
-    "dojo", "dojo/_base/declare",
-    "ebg/core/gamegui",
-    "ebg/counter",
-    getLibUrl('bga-animations', '1.x'),
-    getLibUrl('bga-cards', '1.x'),
-],
-    function (dojo, declare, gamegui, counter, BgaAnimations, BgaCards) {
-        BgaAnimations = [BgaAnimations, BgaAnimations.BgaAnimations, BgaAnimations.default]
-            .find(module => typeof module?.Manager == 'function') || BgaAnimations;
-        BgaCards = [BgaCards, BgaCards.BgaCards, BgaCards.default]
-            .find(module => typeof module?.Manager == 'function') || BgaCards;
+import { CuttleCards } from './cuttle/cuttle-cards';
+import { CuttlePlayers } from './cuttle/cuttle-players';
+import { CuttleRules } from './cuttle/cuttle-rules';
+import { CuttleStates } from './cuttle/cuttle-states';
 
-        return declare("bgagame.cuttle", gamegui, {
+export class Game {
+    bga: any;
+    gamedatas: any;
+
+    getPlayerPanelElement(playerId: number): HTMLElement {
+        return this.bga.playerPanels.getElement(playerId);
+    }
+
+    isCurrentPlayerActive(): boolean {
+        return this.bga.players.isCurrentPlayerActive();
+    }
+
+    getCurrentPlayerId(): number {
+        return this.bga.players.getCurrentPlayerId();
+    }
+
+    getFormattedPlayerName(playerId: number): string {
+        return this.bga.players.getFormattedPlayerName(playerId);
+    }
+
+    updatePageTitle(): void {
+        this.bga.gameui.updatePageTitle?.();
+    }
+
+    setClientState(stateName: string, state: any): void {
+        this.bga.states.setClientState(stateName, state);
+    }
+
+    restoreServerGameState(): void {
+        this.bga.states.restoreServerGameState();
+    }
+
+    isReadOnly(): boolean {
+        return this.bga.players.isCurrentPlayerSpectator()
+            || typeof g_replayFrom !== 'undefined'
+            || typeof g_archive_mode !== 'undefined' && !!g_archive_mode;
+    }
+
+    getGameUserPreference(preferenceId: number): number {
+        return this.bga.userPreferences.get(preferenceId);
+    }
+
+    notif_newRound(args: any): Promise<void> { return this.implementation.notif_newRound.call(this, args); }
+    notif_endRound(args: any): Promise<void> { return this.implementation.notif_endRound.call(this, args); }
+    notif_passed(args: any): Promise<void> { return this.implementation.notif_passed.call(this, args); }
+    notif_cardPlayed(args: any): Promise<void> { return this.implementation.notif_cardPlayed.call(this, args); }
+    notif_cardPlayed_3(args: any): Promise<void> { return this.implementation.notif_cardPlayed_3.call(this, args); }
+    notif_cardDrawnSelf(args: any): Promise<void> { return this.implementation.notif_cardDrawnSelf.call(this, args); }
+    notif_cardDrawn(args: any): Promise<void> { return this.implementation.notif_cardDrawn.call(this, args); }
+    notif_cardPlaying(args: any): Promise<void> { return this.implementation.notif_cardPlaying.call(this, args); }
+    notif_revealHand(args: any): Promise<void> { return this.implementation.notif_revealHand.call(this, args); }
+    notif_effectBlocked(args: any): Promise<void> { return this.implementation.notif_effectBlocked.call(this, args); }
+    notif_effectAllowed(args: any): Promise<void> { return this.implementation.notif_effectAllowed.call(this, args); }
+
+    constructor(bga: any) {
+        this.bga = bga;
+        Object.assign(this, this.implementation);
+        (this as any).initialize();
+    }
+
+    private implementation: any = {
             cardWidth: 110,
             cardHeight: 150,
 
-            constructor: function () {
+            initialize: function () {
                 console.log('cuttle constructor');
-                CuttleCards.createCardManager(BgaAnimations, BgaCards);
-                this.bga.states.register('playerChooseAction', new CuttleStates.PlayerChooseAction(this, this.bga));
-                this.bga.states.register('playerFromStaging', new CuttleStates.PlayerFromStaging(this, this.bga));
-                this.bga.states.register('playerForcedDiscard', new CuttleStates.PlayerForcedDiscard(this, this.bga));
-                this.bga.states.register('playersBlockOneOff', new CuttleStates.PlayersBlockOneOff(this, this.bga));
-                this.bga.states.register('client_chooseCardAction', new CuttleStates.ChooseCardAction(this, this.bga));
-                this.bga.states.register('client_confirmScuttle_playerChooseAction', new CuttleStates.ConfirmScuttle(this, this.bga));
-                this.bga.states.register('client_confirmScuttle_playerFromStaging', new CuttleStates.ConfirmScuttle(this, this.bga));
-                this.bga.states.register('client_confirmEffect_playerChooseAction', new CuttleStates.ConfirmEffect(this, this.bga, 'client_confirmEffect_playerChooseAction'));
-                this.bga.states.register('client_confirmEffect_playerFromStaging', new CuttleStates.ConfirmEffect(this, this.bga, 'client_confirmEffect_playerFromStaging'));
+                this.stateHandlers = {
+                    playerChooseAction: new CuttleStates.PlayerChooseAction(this, this.bga),
+                    playerFromStaging: new CuttleStates.PlayerFromStaging(this, this.bga),
+                    playerForcedDiscard: new CuttleStates.PlayerForcedDiscard(this, this.bga),
+                    playersBlockOneOff: new CuttleStates.PlayersBlockOneOff(this, this.bga),
+                    client_chooseCardAction: new CuttleStates.ChooseCardAction(this, this.bga),
+                    client_confirmScuttle_playerChooseAction: new CuttleStates.ConfirmScuttle(this, this.bga),
+                    client_confirmScuttle_playerFromStaging: new CuttleStates.ConfirmScuttle(this, this.bga),
+                    client_confirmEffect_playerChooseAction: new CuttleStates.ConfirmEffect(this, this.bga, 'client_confirmEffect_playerChooseAction'),
+                    client_confirmEffect_playerFromStaging: new CuttleStates.ConfirmEffect(this, this.bga, 'client_confirmEffect_playerFromStaging'),
+                };
+                for (const [stateName, stateHandler] of Object.entries(this.stateHandlers))
+                    this.bga.states.register(stateName, stateHandler);
             },
 
             addActionButton: function (id, label, method, destination, blinking, color) {
@@ -82,7 +137,12 @@ define([
             */
             setup: async function (gamedatas) {
                 console.log("Starting game setup", gamedatas);
+                this.gamedatas = gamedatas;
                 this.cardStocksReady = false;
+
+                const BgaAnimations = await importEsmLib('bga-animations', '1.x');
+                const BgaCards = await importEsmLib('bga-cards', '1.x');
+                CuttleCards.createCardManager(BgaAnimations, BgaCards);
 
                 CuttlePlayers.setup(gamedatas);
                 CuttleCards.setup(gamedatas);
@@ -267,21 +327,7 @@ define([
 
                 this.setupNotifications();
                 this.cardStocksReady = true;
-                if (this.gamedatas.gamestate) {
-                    this.onEnteringState(this.gamedatas.gamestate.name, this.gamedatas.gamestate);
-                    const stateClass = this.bga.states.getCurrentPlayerStateClass?.();
-                    const stateArgs = this.gamedatas.gamestate.args || {};
-                    const isCurrentPlayerActive = this.isCurrentPlayerActive();
-                    stateClass?.onEnteringState?.(stateArgs, isCurrentPlayerActive);
-                    stateClass?.onUpdateActionButtons?.(stateArgs, isCurrentPlayerActive);
-                }
                 this.updatePageTitle();
-
-                window.setTimeout(() => {
-                    const stateClass = this.bga.states.getCurrentPlayerStateClass?.();
-                    const stateArgs = this.gamedatas.gamestate?.args || {};
-                    stateClass?.onUpdateActionButtons?.(stateArgs, this.isCurrentPlayerActive());
-                }, 0);
 
                 console.log("Ending game setup");
             },
@@ -302,6 +348,8 @@ define([
                 console.log('Entering state: ' + stateName, args);
                 if (!this.cardStocksReady)
                     return;
+                if (stateName == 'playerChooseAction')
+                    this.stateHandlers[stateName]?.onEnteringState?.(args, this.isCurrentPlayerActive());
                 if (stateName == 'gameEnd') {
                     const results = args?.args?.result;
                     const resultList = Array.isArray(results)
@@ -340,6 +388,10 @@ define([
             //                        action status bar (ie: the HTML links in the status bar).
             //        
             onUpdateActionButtons: function (stateName, args) {
+                if (stateName == 'playerChooseAction') {
+                    this.stateHandlers[stateName]?.onUpdateActionButtons?.(args, this.isCurrentPlayerActive());
+                    return;
+                }
                 if (stateName == 'client_confirmEffect_playerChooseAction' || stateName == 'client_confirmEffect_playerFromStaging')
                     return;
                 this.renderClientEffectButtons(stateName, args);
@@ -582,7 +634,7 @@ define([
                     if (!card.playability.playableForScuttle) {
                         dojo.addClass('actScuttleCard', 'disabled');
                         if (card.playability.scuttle_reason)
-                            this.addTooltip('actScuttleCard', _(card.playability.scuttle_reason), '');
+                            this.bga.gameui.addTooltip('actScuttleCard', _(card.playability.scuttle_reason), '');
                     }
                 }
 
@@ -594,7 +646,7 @@ define([
                     if (!card.playability.playableForEffect) {
                         dojo.addClass('actEffectCard', 'disabled');
                         if (card.playability.effect_reason)
-                            this.addTooltip('actEffectCard', _(card.playability.effect_reason), '');
+                            this.bga.gameui.addTooltip('actEffectCard', _(card.playability.effect_reason), '');
                     }
                 }
 
@@ -1379,5 +1431,5 @@ define([
             notif_revealHand: async function (args) { console.log('notif_revealHand', args); await this.handleCommonNotifArgs(args); },
             notif_effectBlocked: async function (args) { console.log('notif_effectBlocked', args); await this.handleCommonNotifArgs(args); },
             notif_effectAllowed: async function (args) { console.log('notif_effectAllowed', args); await this.handleCommonNotifArgs(args); },
-        });
-    });
+        };
+}

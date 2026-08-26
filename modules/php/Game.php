@@ -115,6 +115,11 @@ class Game extends \Bga\GameFramework\Table
         return $this->getCards($this->cards->getCardsInLocation('hand', (int)$playerId));
     }
 
+    public function stateGetStagingCards(): array
+    {
+        return $this->getCards($this->cards->getCardsInLocation('staging'));
+    }
+
     public function stateGetCardInLocationCount(string $location, int|string|null $locationArg = null): int
     {
         return (int)$this->cards->countCardInLocation($location, $locationArg === null ? null : (int)$locationArg);

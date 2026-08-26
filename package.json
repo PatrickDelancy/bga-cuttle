@@ -2,7 +2,7 @@
   "name": "bga-cuttle",
   "version": "1.0.0",
   "description": "Cuttle for Board Game Arena",
-  "main": "cuttle.js",
+  "main": "modules/js/Game.js",
   "scripts": {
     "build:ts": "rollup -c",
     "build:scss": "sass --no-source-map src/scss/cuttle.scss cuttle.css",

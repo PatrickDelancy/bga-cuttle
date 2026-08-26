@@ -54,7 +54,7 @@ trait ActionCardEffectsTrait
                 break;
 
             default:
-                throw new \BgaUserException(clienttranslate('Unrecognized or unsupported card type'));
+                throw new \Bga\GameFramework\UserException(clienttranslate('Unrecognized or unsupported card type'));
                 break;
         }
         $this->globals->set(K_PASS_COUNT, 0);

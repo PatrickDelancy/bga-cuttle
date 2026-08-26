@@ -41,29 +41,12 @@ class Game extends \Bga\GameFramework\Table
     use ArgsTrait;
     use CardsTrait;
 
-    /**
-     * Your global variables labels:
-     *
-     * Here, you can assign labels to global variables you are using for this game. You can use any number of global
-     * variables with IDs between 10 and 99. If your game has options (variants), you also have to associate here a
-     * label to the corresponding ID in `gameoptions.inc.php`.
-     *
-     * NOTE: afterward, you can get/set the global variables with `getGameStateValue`, `setGameStateInitialValue` or
-     * `setGameStateValue` functions.
-     */
     public function __construct()
     {
         parent::__construct();
         // TODO: reset returned card when player draws from discard
         // TODO: put an x to close the card detail info box
         // TODO: when playing 9 against a Jack, number card is shown on the blockable action summary
-        $this->initGameStateLabels([
-            K_RULE_SET => OPT_RULE_SET,
-            K_WINNING_SCORE => OPT_GAME_LENGTH,
-            K_FOURS_RANDOM => OPT_FOURS_RANDOM,
-            K_DECK_NINES => OPT_DECK_NINES,
-        ]);
-
         // TODO: in 4-player mode, when playing J or Joker, choose which player gets the point card stack
 
         $this->cards = $this->bga->deckFactory->createDeck('card');
@@ -186,9 +169,9 @@ class Game extends \Bga\GameFramework\Table
     public function getGameProgression()
     {
         $currentRound = $this->globals->get(K_ROUND_NUMBER);
-        $winningScore = $this->getGameStateValue(K_WINNING_SCORE);
+        $winningScore = (int)$this->bga->tableOptions->get(OPT_GAME_LENGTH);
 
-        $turns = intval($this->getStat('turns_count'));
+        $turns = (int)$this->bga->tableStats->get('turns_count');
         if ($turns == 0) {
             $roundProgress = 0;
         } else {
@@ -248,14 +231,14 @@ class Game extends \Bga\GameFramework\Table
     {
         $result = [];
 
-        $result['rules_set'] = $this->getGameStateValue(K_RULE_SET);
+        $result['rules_set'] = (int)$this->bga->tableOptions->get(OPT_RULE_SET);
         $result['rules_set_name'] = RULESET_NAMES[$result['rules_set']];
 
         $result['globals'] = $this->globals->getAll();
         $result['card_data'] = $this->getAllCardData();
         $result['card_names'] = CUTTLE_CARD_NAMES;
 
-        $result['winning_score'] = $this->getGameStateValue(K_WINNING_SCORE);
+        $result['winning_score'] = (int)$this->bga->tableOptions->get(OPT_GAME_LENGTH);
         $result['current_round'] = $this->globals->get(K_ROUND_NUMBER);
 
         $current_player_id = $currentPlayerId;
@@ -327,7 +310,7 @@ class Game extends \Bga\GameFramework\Table
             ]);
         }
 
-        static::DbQuery(
+        $this->DbQuery(
             sprintf(
                 "INSERT INTO player (player_id, player_color, player_canal, player_name, player_avatar) VALUES %s",
                 implode(",", $query_values)
@@ -341,10 +324,10 @@ class Game extends \Bga\GameFramework\Table
          * Setup the initial game options and variants
          */
         $this->globals->set(K_ROUND_NUMBER, 0);
-        $this->globals->set(RULE_FOURS_RANDOM, $this->getGameStateValue(K_FOURS_RANDOM) == 1);
-        $this->globals->set(RULE_DECK_NINES, $this->getGameStateValue(K_DECK_NINES) == 1);
+        $this->globals->set(RULE_FOURS_RANDOM, (int)$this->bga->tableOptions->get(OPT_FOURS_RANDOM) === 1);
+        $this->globals->set(RULE_DECK_NINES, (int)$this->bga->tableOptions->get(OPT_DECK_NINES) === 1);
 
-        $gameRuleSet = $this->getGameStateValue(K_RULE_SET);
+        $gameRuleSet = (int)$this->bga->tableOptions->get(OPT_RULE_SET);
         switch ($gameRuleSet) {
             case RULESET_TRADITIONAL:
                 if (3 == count($players)) {
@@ -396,8 +379,8 @@ class Game extends \Bga\GameFramework\Table
          * Setup game statistics
          * NOTE: statistics used in this file must be defined in your `stats.inc.php` file.
          */
-        $this->initStat("table", "turns_count", 0);
-        $this->initStat("table", "tied_rounds_count", 0);
+        $this->bga->tableStats->init('turns_count', 0);
+        $this->bga->tableStats->init('tied_rounds_count', 0);
 
         /**
          * Setup deck
@@ -416,17 +399,14 @@ class Game extends \Bga\GameFramework\Table
 
         $this->cards->createCards($cards, 'deck');
 
-        $playerIds = $this->getPlayerIds();
-        foreach ($playerIds as $playerId) {
-            $this->initStat("player", "turns_count", 0, $playerId);
-            $this->initStat("player", "turns_passed", 0, $playerId);
-            $this->initStat("player", "drawn_from_deck", 0, $playerId);
-            $this->initStat("player", "drawn_from_discard", 0, $playerId);
-            $this->initStat("player", "played_for_points", 0, $playerId);
-            $this->initStat("player", "played_for_scuttle", 0, $playerId);
-            $this->initStat("player", "played_for_effect", 0, $playerId);
-            $this->initStat("player", "played_for_discard", 0, $playerId);
-        }
+        $this->bga->playerStats->init('turns_count', 0);
+        $this->bga->playerStats->init('turns_passed', 0);
+        $this->bga->playerStats->init('drawn_from_deck', 0);
+        $this->bga->playerStats->init('drawn_from_discard', 0);
+        $this->bga->playerStats->init('played_for_points', 0);
+        $this->bga->playerStats->init('played_for_scuttle', 0);
+        $this->bga->playerStats->init('played_for_effect', 0);
+        $this->bga->playerStats->init('played_for_discard', 0);
 
         // Activate first player once everything has been initialized and ready.
         $this->activeNextPlayer();

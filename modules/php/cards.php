@@ -12,7 +12,6 @@ trait CardsTrait
         if ($dbCard == null)
             return null;
 
-        //$gameRuleSet = $this->getGameStateValue(K_RULE_SET);
 
         $dbCard['id'] = intval($dbCard['id']);
         $dbCard['location'] = $dbCard['location'];

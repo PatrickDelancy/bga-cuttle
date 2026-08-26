@@ -20,7 +20,7 @@ trait ActionTrait
         if ($drawnCard == null)
             throw new \BgaUserException(clienttranslate('Draw pile is empty. Choose a different action.'));
 
-        $this->incStat(1, "drawn_from_deck", $activePlayerId);
+        $this->bga->playerStats->inc('drawn_from_deck', 1, $activePlayerId);
         $this->notifyAllPlayers("cardDrawn", clienttranslate('${player_name} adds ${card_count} card(s) to their hand'), [
             "playerId" => $activePlayerId,
             "player_name" => $this->getPlayerNameById($activePlayerId),
@@ -101,7 +101,7 @@ trait ActionTrait
         foreach ($cardIds as $id)
             $this->cards->playCard($id);
 
-        $this->incStat(count($cards), "played_for_discard", $activePlayerId);
+        $this->bga->playerStats->inc('played_for_discard', count($cards), $activePlayerId);
         $this->notifyAllPlayers("cardPlayed", clienttranslate('${player_name} discards ${card_names}'), [
             "playerId" => $activePlayerId,
             "player_name" => $this->getActivePlayerName(),
@@ -215,7 +215,7 @@ trait ActionTrait
         $this->dbClearCardParentIds($cardIdsToDiscard);
         $cardsToDiscard = $this->getCards($this->cards->getCards($cardIdsToDiscard));
 
-        $this->incStat(1, "played_for_scuttle", $activePlayerId);
+        $this->bga->playerStats->inc('played_for_scuttle', 1, $activePlayerId);
         $this->notifyAllPlayers(
             "cardPlayed",
             clienttranslate('${player_name} uses ${card_name} to scuttle ${target_card_name} to the discard pile'),
@@ -268,7 +268,7 @@ trait ActionTrait
 
         $newPoints = $this->dbIncPoints($activePlayerId, $card['points']);
 
-        $this->incStat(1, "played_for_points", $activePlayerId);
+        $this->bga->playerStats->inc('played_for_points', 1, $activePlayerId);
         $this->notifyAllPlayers(
             "cardPlayed",
             clienttranslate('${player_name} plays ${card_name} for ${points} points'),
@@ -551,7 +551,7 @@ trait ActionTrait
     {
         $activePlayerId = (int)$this->getActivePlayerId();
 
-        $this->incStat(1, "turns_passed", $activePlayerId);
+        $this->bga->playerStats->inc('turns_passed', 1, $activePlayerId);
         $this->notifyAllPlayers("passed", clienttranslate('${player_name} passes'), [
             "player_id" => $activePlayerId,
             "player_name" => $this->getActivePlayerName(),

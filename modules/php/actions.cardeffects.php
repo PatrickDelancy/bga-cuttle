@@ -15,7 +15,7 @@ trait ActionCardEffectsTrait
                 break;
             case 3:
                 $this->playTakeScrappedCard($activePlayerId, $notifArgs, $card, $targetCard);
-                $this->incStat(1, "drawn_from_discard", $activePlayerId);
+                $this->bga->playerStats->inc('drawn_from_discard', 1, $activePlayerId);
                 break;
             case 4:
                 $this->playForceDiscard($activePlayerId, $notifArgs, $card, $targetPlayerId);
@@ -58,7 +58,7 @@ trait ActionCardEffectsTrait
                 break;
         }
         $this->globals->set(K_PASS_COUNT, 0);
-        $this->incStat(1, "played_for_effect", $activePlayerId);
+        $this->bga->playerStats->inc('played_for_effect', 1, $activePlayerId);
         $this->gamestate->nextState($nextState ?? "endTurn");
     }
 

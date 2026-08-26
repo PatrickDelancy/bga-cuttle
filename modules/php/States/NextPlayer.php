@@ -34,8 +34,8 @@ class NextPlayer extends GameState
     {
         $playerId = (int)$this->game->getActivePlayerId();
         $this->game->dbSetPlayerReturnedCardId($playerId, null);
-        $this->game->incStat(1, "turns_count");
-        $this->game->incStat(1, "turns_count", $playerId);
+        $this->game->bga->tableStats->inc('turns_count', 1);
+        $this->game->bga->playerStats->inc('turns_count', 1, $playerId);
         $this->game->giveExtraTime($playerId);
 
         $roundWinnerId = $this->game->dbGetCurrentRoundWinnerId();

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "skills": {
+    "board-game-arena": {
+      "source": "rbellec/claude-code-bga",
+      "sourceType": "github",
+      "skillPath": "skills/board-game-arena/SKILL.md",
+      "computedHash": "ddbf222690d0515a438ff43202ab7091ea3b49a4c14520457f8ab728f1721233"
+    }
+  }
+}

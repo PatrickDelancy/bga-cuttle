@@ -1692,9 +1692,9 @@ class Game {
         CuttlePlayers.setPlayerShield(playerId, !!shielded);
     }
     onPlayerSpyglassChanged(playerId, hasSpyglass) {
-        let playerTableEl = document.getElementById(`playertable-${playerId}`);
+        let playerStatusEl = document.querySelector(`.playerstatus-container-${playerId}`);
         if (playerId == CuttlePlayers.myId || CuttlePlayers.isSpectator) {
-            let hadSpyglass = playerTableEl.classList.contains('has-spyglass');
+            let hadSpyglass = playerStatusEl?.classList.contains('has-spyglass');
             if (hadSpyglass && !hasSpyglass) {
                 // hide player hands
                 for (let handPlayerId of CuttlePlayers.getPlayerIds()) {
